@@ -1,0 +1,57 @@
+# Build outputs
+build/
+_build/
+out/
+bin/
+bin_d/
+Debug/
+Release/
+x64/
+Win32/
+CMakeFiles/
+CMakeCache.txt
+CMakeScripts/
+cmake_install.cmake
+install_manifest.txt
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.suo
+*.user
+*.user.*
+*.ncb
+*.ipch
+.ipch/
+.vs/
+
+# Compiled objects / logs
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.exp
+*.tlog
+*.log
+!TestCases/**/*.log
+!DevelopmentRecord/**/*.log
+!Documents/**/*.log
+
+# Qt Creator / Qt
+*.pro.user*
+CMakeLists.txt.user*
+.qtc_clangd/
+
+# Editors / OS
+.vscode/
+.idea/
+*.bak
+*.tmp
+~$*
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
