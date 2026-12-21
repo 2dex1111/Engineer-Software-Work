@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）已完成并验证**，其他功能模块待成员2～成员7接入
+> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）已完成并验证**，成员3已接入[材料与截面参数页面](DevelopmentRecord/成员3_工作记录.md)
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -55,9 +55,9 @@ TrussAnalysisSystem/
 │   ├── Common/            # TASCore：数据结构、工程文件、ProjectManager
 │   ├── MainWindow/        # TASGui：主界面、概览页、新建对话框、占位页
 │   ├── App/               # TASApp：main + FastCAE FITKApplication 适配
-│   ├── Tests/             # TASCoreTests、TASGuiTests
+│   ├── Tests/             # TASCoreTests、TASGuiTests、MaterialTests
 │   ├── Model/             # 待成员2
-│   ├── Parameter/         # 待成员3
+│   ├── Parameter/         # 材料与截面参数、单根及批量编辑
 │   ├── Load/              # 待成员4
 │   ├── Solver/            # 待成员5
 │   └── Result/            # 待成员6
@@ -170,7 +170,7 @@ scripts\deploy.cmd
 ## 当前下一步
 
 1. 成员5确认 OpenRadioss 静态桁架输入/调用/结果解析接口；
-2. 成员2～成员6替换对应占位页面并实现业务功能；
+2. 成员2、4、5、6替换对应占位页面并实现业务功能；
 3. 成员1收集团队名单/分工，组织需求与设计评审，并完成协作者邀请；
 4. 团队完成标准算例冻结、≥15 个测试用例、评审、交叉测试、缺陷与 V1.0/V2.0 版本。
 

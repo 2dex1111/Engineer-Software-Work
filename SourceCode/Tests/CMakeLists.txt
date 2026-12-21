@@ -39,3 +39,9 @@ add_test(NAME TASGuiTests COMMAND TASGuiTests)
 set_tests_properties(TASGuiTests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+add_executable(MaterialTests MaterialTests.cpp)
+target_link_libraries(MaterialTests PRIVATE TASGui Qt5::Test)
+add_test(NAME MaterialTests COMMAND MaterialTests)
+set_tests_properties(MaterialTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 30)
+target_compile_definitions(MaterialTests PRIVATE TAS_SAMPLE_DIR="${CMAKE_SOURCE_DIR}/Models")
