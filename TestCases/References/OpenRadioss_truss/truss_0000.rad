@@ -1,0 +1,27 @@
+#RADIOSS STARTER
+/BEGIN
+TRUSS2D
+      2022         0
+            1.000000            1.000000            1.000000
+            1.000000            1.000000            1.000000
+/TITLE
+truss2d test
+/NODE
+         1      0.00      0.00      0.00
+         2   1000.00      0.00      0.00
+         3    500.00    866.03      0.00
+/MAT/LAW1/1
+TrussMaterial
+7.85E-09
+210000.0  0.3
+/PROP/TYPE2/1
+TrussProperty
+1.0 0.0
+/PART/1
+TrussPart
+         1         1
+/TRUSS/1
+         1         1         2
+         2         2         3
+         3         3         1
+/END

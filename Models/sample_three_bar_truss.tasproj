@@ -1,0 +1,77 @@
+{
+    "format": "TAS-Project",
+    "version": 1,
+    "name": "三杆三角桁架示例（草案）",
+    "description": "课程设计标准验证算例草案：跨度 4 m、高度 3 m、左端铰支、右端滚动支座，顶部节点承受竖向荷载。参数待设计评审最终确认。",
+    "unitSystem": "m-N-Pa",
+    "solver": {
+        "name": "OpenRadioss",
+        "executablePath": "",
+        "workingDirectory": "",
+        "inputFileName": "tas_model_0000.rad",
+        "outputFileName": "tas_results.txt"
+    },
+    "nodes": [
+        {
+            "id": 1,
+            "x": 0.0,
+            "y": 0.0
+        },
+        {
+            "id": 2,
+            "x": 4.0,
+            "y": 0.0
+        },
+        {
+            "id": 3,
+            "x": 2.0,
+            "y": 3.0
+        }
+    ],
+    "elements": [
+        {
+            "id": 1,
+            "node1": 1,
+            "node2": 2,
+            "E": 200000000000.0,
+            "A": 0.001
+        },
+        {
+            "id": 2,
+            "node1": 1,
+            "node2": 3,
+            "E": 200000000000.0,
+            "A": 0.001
+        },
+        {
+            "id": 3,
+            "node1": 2,
+            "node2": 3,
+            "E": 200000000000.0,
+            "A": 0.001
+        }
+    ],
+    "loads": [
+        {
+            "nodeId": 3,
+            "fx": 0.0,
+            "fy": -10000.0
+        }
+    ],
+    "boundaryConditions": [
+        {
+            "nodeId": 1,
+            "fixX": true,
+            "fixY": true
+        },
+        {
+            "nodeId": 2,
+            "fixX": false,
+            "fixY": true
+        }
+    ],
+    "results": {
+        "nodeResults": [],
+        "elementResults": []
+    }
+}
