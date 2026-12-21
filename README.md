@@ -66,7 +66,7 @@ TrussAnalysisSystem/
 ## Git 协作
 
 - 远程仓库地址：`https://github.com/chuyu2356/Engineer-Software-Work.git`
-- 当前说明：远程地址已提供；本地仓库已建立，`main`/`develop` 的首次推送详见待办清单 2.2 节。
+- 当前状态：远程连接已完成，`main` 与 `develop` 已于 2026-12-21 首次推送（默认分支 `main`）；成员邀请/权限/分支保护等待办。
 - 分支约定：
   - `main`：稳定基线/正式交付；
   - `develop`：日常集成；
