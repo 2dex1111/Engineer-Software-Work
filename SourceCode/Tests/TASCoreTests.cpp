@@ -81,7 +81,7 @@ void TASCoreTests::defaults()
     QVERIFY(project.elements.isEmpty());
     QVERIFY(project.loads.isEmpty());
     QVERIFY(project.boundaryConditions.isEmpty());
-    QCOMPARE(TAS::TASProject::FormatVersion, 1);
+    QCOMPARE(TAS::TASProject::FormatVersion, 2);
     QCOMPARE(QString::fromLatin1(TAS::TASProject::FormatName), QStringLiteral("TAS-Project"));
 }
 
@@ -215,7 +215,7 @@ void TASCoreTests::rejectsFutureVersion()
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QJsonObject object{{QStringLiteral("format"), QStringLiteral("TAS-Project")},
-                             {QStringLiteral("version"), 2},
+                             {QStringLiteral("version"), TAS::TASProject::FormatVersion + 1},
                              {QStringLiteral("name"), QStringLiteral("x")}};
     const QString path = writeFile(dir, QStringLiteral("future.tasproj"),
                                    QJsonDocument(object).toJson());
