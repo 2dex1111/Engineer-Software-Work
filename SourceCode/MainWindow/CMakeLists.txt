@@ -15,6 +15,7 @@ target_include_directories(TASGui PUBLIC
 
 target_link_libraries(TASGui PUBLIC
     TASCore
+    TASLoad
     Qt5::Widgets
     Qt5::Gui
     Qt5::Core
