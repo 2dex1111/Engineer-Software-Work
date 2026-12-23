@@ -8,7 +8,9 @@
 #include "MainWindow/TASMainWindow.h"
 #include "Common/TASModuleKeys.h"
 #include "Common/ProjectManager.h"
+#include "Load/BoundaryPage.h"
 #include "Load/LoadConditionService.h"
+#include "Load/LoadPage.h"
 
 using namespace TAS;
 
@@ -23,6 +25,12 @@ void TASLoadGuiTests::pagesAndOperations()
 {
     MainWindow w;
     auto* manager = w.projectManager();
+
+    // 应用实际通过 TASModuleInstaller::installModulePages() 注册；单元测试只链接 TASGui/TASLoad，
+    // 使用与安装器相同的公开注册接口完成页面注册。
+    QVERIFY(w.registerModulePage(QString::fromLatin1(ModuleKeys::Load), new LoadPage(*manager)));
+    QVERIFY(w.registerModulePage(QString::fromLatin1(ModuleKeys::Constraint), new BoundaryPage(*manager)));
+
     auto& project = manager->mutableProject();
     project.nodes = {{1,0,0},{2,4,0},{3,2,3}};
     project.elements = {{1,1,2,1,1},{2,2,3,1,1},{3,3,1,1}};

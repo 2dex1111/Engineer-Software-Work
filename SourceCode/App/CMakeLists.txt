@@ -22,6 +22,7 @@ target_include_directories(TASApp PRIVATE
 
 target_link_libraries(TASApp PRIVATE
     TASModel
+    TASLoad
     TASResult
     TASGui
     TASCore
