@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）与成员6（结果展示 / 数据管理）已完成并验证**；团队成员名单/分工、协作者邀请、`main` 分支保护以及需求与设计评审已组织完成；模型、材料、荷载约束和求解模块待成员2～成员5接入，输入校验/测试待成员7推进。
+> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）与成员6（结果展示 / 数据管理）已合入；成员2（工程模型管理）已完成并提交评审，待成员1/组长合入**；材料、荷载约束和求解模块待成员3～成员5接入，输入校验/测试待成员7推进。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -28,7 +28,7 @@
 |---|---|---|---|
 | 数据结构、工程管理、主界面、FastCAE 集成 | 成员1 | 已完成初版 | `.tasproj` 工程读写、主界面、概览页、模块注册接口、FastCAE `FITKApplication` 接入 |
 | 结果展示与数据管理 | 成员6 | 已完成并合入 | `SourceCode/Result`（TASResult 库）：结果统计/校验、变形图、位移与轴力表、CSV/`.tasres` 导入导出 |
-| 模型管理 | 成员2 | 待接入 | 当前为占位页面 |
+| 模型管理 | 成员2 | 已完成，待评审合入 | `SourceCode/Model`（TASModel 库）：CSV/Gmsh 几何导入、节点/杆件/编号二维显示、信息表与画布联动、几何增删改和拓扑诊断 |
 | 材料与截面 | 成员3 | 待接入 | 当前为占位页面 |
 | 节点荷载/支座约束 | 成员4 | 待接入 | 当前为占位页面 |
 | OpenRadioss 求解适配 | 成员5 | 待接入 | 当前为占位页面；需完成静态算例与结果格式联调 |
@@ -60,6 +60,16 @@
 
 > 结果页与 `.tasres` 契约的设计说明见总体设计说明书 §6.4。成员6的测试记录为纯 Qt 模式（`TAS_ENABLE_FASTCAE=OFF`）执行；成员1已在 FastCAE 模式下重新构建并确认 3/3 测试套件通过（见下文测试结果）。
 
+### 成员2已交付内容（工程模型管理，待评审合入）
+
+- `SourceCode/Model`（静态库 `TASModel`）：`ModelImporter`（TAS 几何 CSV、Gmsh 2.2 ASCII 两节点线单元及错误码）、`ModelService`（节点/杆件增删改、引用级联、替换规则、长度/范围/连通性诊断）、`TrussModelView`（节点/杆件/编号绘制、适应窗口、缩放与选择高亮）、`ModelManagerPage`（信息表、编辑对话框、成功/失败反馈）；
+- `SourceCode/App/TASModuleInstaller`：在 `installModulePages()` 中注册模型管理页，沿用成员1/6 的集中接入约定；
+- 模型：`Models/truss_simple.tasproj`、`Models/truss_simple.tasmodel.csv`、`Models/truss_simple.msh`、`Models/truss_cantilever.tasmodel.csv`；新杆件 E/A 默认 0，材料/截面由成员3设置；
+- 测试：`SourceCode/Tests/TASModelTests.cpp`（26 个核心测试方法）与 `TASModelGuiTests.cpp`（8 个界面/集成方法），覆盖导入、非法输入保留原数据、编辑、保存往返、选择/缩放与摘要；
+- 文档与证据：[模型管理模块设计与使用说明](Documents/04_模型管理模块设计与使用说明.md)、[成员2工作记录](DevelopmentRecord/成员2_工作记录.md)、[成员2功能测试记录](DevelopmentRecord/成员2_功能测试记录.md)、[Excel版测试记录](Documents/Tests/成员2_模型管理功能测试记录.xlsx)，以及 `DevelopmentRecord/Images/Model/` 下 6 张真实运行截图和 `DevelopmentRecord/TestLogs/` 原始日志。
+
+> 成员2的模块级记录不替代团队正式评审、组间交叉测试和总体质量报告；FastCAE 模式需由成员1在原来的开发环境复验后合入。
+
 ## 文档索引
 
 | 文档 | 说明 |
@@ -70,6 +80,8 @@
 | [成员1工作记录](DevelopmentRecord/成员1_工作记录.md) | 成员1任务记录、实现决策与集成同步记录 |
 | [成员6工作记录](DevelopmentRecord/成员6_工作记录.md) | 结果模块实现清单、设计决策与交接说明 |
 | [成员6结果模块测试记录](Documents/Tests/成员6_结果模块测试记录.md) | 18 项自动化用例、V-001 理论解校核、3 个缺陷整改记录 |
+| [模型管理模块设计与使用说明](Documents/04_模型管理模块设计与使用说明.md) | 成员2模块架构、格式、规则、操作流程和接口边界 |
+| [成员2工作记录](DevelopmentRecord/成员2_工作记录.md) / [成员2功能测试记录](DevelopmentRecord/成员2_功能测试记录.md) | 成员2实现、真实测试、截图与自检改进证据 |
 | [二维桁架课程设计_对话归纳与AI交接文档](Documents/References/二维桁架课程设计_对话归纳与AI交接文档.md) | 前期需求与讨论记录 |
 | [FastCAE_开发环境交接](Documents/References/FastCAE_开发环境交接.md) | FastCAE 构建环境、已验证能力与限制 |
 
@@ -85,8 +97,8 @@ TrussAnalysisSystem/
 │   ├── MainWindow/        # TASGui：主界面、概览页、新建对话框、占位页
 │   ├── Result/            # TASResult：结果分析/文件读写/结果页（成员6）
 │   ├── App/               # TASApp：main + FastCAE FITKApplication 适配 + TASModuleInstaller
-│   ├── Tests/             # TASCoreTests、TASGuiTests、TASResultTests
-│   ├── Model/             # 待成员2
+│   ├── Tests/             # TASCoreTests、TASGuiTests、TASResultTests、TASModelTests、TASModelGuiTests
+│   ├── Model/             # TASModel：模型导入、二维显示、节点/杆件管理（成员2）
 │   ├── Parameter/         # 待成员3
 │   ├── Load/              # 待成员4
 │   └── Solver/            # 待成员5
@@ -181,6 +193,8 @@ TASResultTests  Passed
 - `TASResultTests`：QTest 统计 20 passed、0 failed、1 skipped；跳过项为仅在设置 `TAS_SHOT_DIR` 时运行的文档截图用例；成员6的测试记录另含 1 项应用集成冒烟与 V-001 理论解校核；
 - 成员6测试记录中的环境为纯 Qt 模式；本次成员1在同步后使用 FastCAE 模式重新构建并运行了 3/3 测试套件，均已通过。
 
+成员2的模型管理提交已重放到最新 `develop`（`347acb3`）并按集中接入约定合并到 `TASModuleInstaller`。在该集成基线上，成员2于 2026-12-23 用纯 Qt Release 模式重新完整构建并执行全部测试：新增 `TASModelTests`（26 个核心测试方法，QTest 统计 28 passed）与 `TASModelGuiTests`（8 个界面/集成方法，QTest 统计 11 passed，含初始化/清理及未设置证据环境时提前返回的截图入口），连同原有 `TASCoreTests`、`TASGuiTests`、`TASResultTests` 共 **5/5 套件通过**；成员2还实际启动集成后的 `TASApp.exe` 并验证模型页正常显示。详细的成员2纯 Qt 复验记录见 `DevelopmentRecord/成员2_功能测试记录.md` 和原始日志；FastCAE 模式的最终复验仍由成员1完成。
+
 ### 部署
 
 ```powershell
@@ -191,7 +205,8 @@ scripts\deploy.cmd
 
 ## 模块接入约定
 
-- 所有模块注册集中在 `SourceCode/App/TASModuleInstaller.cpp` 的 `installModulePages()` 中；已完成的结果页在此注册，后续成员在该函数中补一行注册即可；
+- 所有模块注册集中在 `SourceCode/App/TASModuleInstaller.cpp` 的 `installModulePages()` 中；已完成的结果页、模型页在此注册，后续成员在该函数中补一行注册即可；
+- 模型模块的参考实现与接口见 `SourceCode/Model/`、`Documents/04_模型管理模块设计与使用说明.md`；
 - 页面仍可通过 `TAS::MainWindow::registerModulePage(key, page)` 替换占位页；
 - 模块键：`model`、`material`、`load`、`constraint`、`solver`、`result`；
 - 数据访问：`window->projectManager()`；修改 `mutableProject()` 后必须调用 `markModified()`；
@@ -216,7 +231,7 @@ scripts\deploy.cmd
 ## 当前下一步
 
 1. 成员5确认 OpenRadioss 静态桁架输入/调用/结果解析接口，并与成员6的 `.tasres` 结果格式联调；
-2. 成员2、成员3、成员4接入模型管理、材料/截面、节点荷载与支座约束页面；
+2. 成员1/组长评审并合入成员2的模型管理分支；成员3、成员4接入材料/截面、节点荷载与支座约束页面；
 3. 成员7推进输入校验、日志规范、团队测试用例、缺陷管理和回归；
 4. 团队冻结标准算例，完成 ≥15 个正式测试用例、评审、交叉测试、质量改进报告和 V1.0/V2.0 版本。
 

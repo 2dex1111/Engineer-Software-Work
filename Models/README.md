@@ -17,3 +17,12 @@
 - `sample_three_bar_truss_result.tasres`：独立结果文件（格式 `TAS-Result` v1），演示“求解结果 → 导入结果页 → 显示/导出”的交接流程；可用结果页“导入结果文件...”载入到 `sample_three_bar_truss.tasproj`。
 
 理论解推导与校核记录见 `DevelopmentRecord/成员6_工作记录.md` §4 与 `Documents/Tests/成员6_结果模块测试记录.md` §4。
+
+## 模型管理（成员2）几何样例
+
+- `truss_simple.tasproj`：五节点双斜杆平面桁架，5 节点/7 杆，成员2“模型管理”页面的基准工程。坐标：1(0,0)、2(2,0)、3(4,0)、4(1,1.5)、5(3,1.5)；单位为 `m-N-Pa`；**E、A 暂为 0，是几何模型，需成员3在“材料与截面”模块中设置后才可求解。**
+- `truss_simple.tasmodel.csv`：上述模型的 TAS 几何 CSV 版本，含 `[NODES]`、`[ELEMENTS]` 两段，只导入节点与连接。
+- `truss_simple.msh`：同一模型的 Gmsh 2.2 ASCII 线单元版本（5 节点、7 个两节点线单元 type 1），用于验证网格导入与 CSV 导入得到相同的几何。
+- `truss_cantilever.tasmodel.csv`：六节点、九杆悬臂矩形桁架扩展模型，用于验证不同拓扑下的导入、表格/摘要刷新与自适应显示。
+
+成员2的 CSV/Gmsh 导入只设置几何，E、A 默认 0 由成员3设置。导入替换与编辑规则、格式定义和操作说明见 `Documents/04_模型管理模块设计与使用说明.md`。
