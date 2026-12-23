@@ -67,3 +67,17 @@ add_test(NAME TASResultTests COMMAND TASResultTests)
 set_tests_properties(TASResultTests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+# 成员4：独立数学核心及 Qt 服务/界面回归
+add_executable(TASLoadMathTests TASLoadMathTests.cpp)
+target_include_directories(TASLoadMathTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
+add_test(NAME TASLoadMathTests COMMAND TASLoadMathTests)
+
+add_executable(TASLoadTests TASLoadTests.cpp)
+target_link_libraries(TASLoadTests PRIVATE TASLoad Qt5::Test)
+add_test(NAME TASLoadTests COMMAND TASLoadTests)
+
+add_executable(TASLoadGuiTests TASLoadGuiTests.cpp)
+target_link_libraries(TASLoadGuiTests PRIVATE TASGui TASLoad Qt5::Test)
+add_test(NAME TASLoadGuiTests COMMAND TASLoadGuiTests)
+set_tests_properties(TASLoadGuiTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
