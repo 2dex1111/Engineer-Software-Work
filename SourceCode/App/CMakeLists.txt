@@ -22,6 +22,7 @@ target_include_directories(TASApp PRIVATE
 
 target_link_libraries(TASApp PRIVATE
     TASResult
+    TASSolver
     TASGui
     TASCore
     Qt5::Widgets

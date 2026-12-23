@@ -9,7 +9,7 @@
         "executablePath": "",
         "workingDirectory": "",
         "inputFileName": "tas_model_0000.rad",
-        "outputFileName": "tas_results.txt"
+        "outputFileName": "tas_results.tasres"
     },
     "nodes": [
         {

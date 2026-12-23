@@ -81,3 +81,28 @@ add_executable(TASLoadGuiTests TASLoadGuiTests.cpp)
 target_link_libraries(TASLoadGuiTests PRIVATE TASGui TASLoad Qt5::Test)
 add_test(NAME TASLoadGuiTests COMMAND TASLoadGuiTests)
 set_tests_properties(TASLoadGuiTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# 成员5：求解器测试用假 OpenRadioss（Starter/Engine 共用，按输入文件名区分阶段）
+add_executable(TASFakeRadioss TASFakeRadioss.cpp)
+target_link_libraries(TASFakeRadioss PRIVATE Qt5::Core)
+
+# 成员5：求解模块输入生成、结果解析、轴力换算、服务调用与页面集成
+add_executable(TASSolverTests TASSolverTests.cpp)
+target_include_directories(TASSolverTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+target_link_libraries(TASSolverTests PRIVATE
+    TASSolver
+    TASResult
+    TASGui
+    TASCore
+    Qt5::Widgets
+    Qt5::Gui
+    Qt5::Core
+    Qt5::Test
+)
+add_dependencies(TASSolverTests TASFakeRadioss)
+add_test(NAME TASSolverTests COMMAND TASSolverTests)
+set_tests_properties(TASSolverTests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
