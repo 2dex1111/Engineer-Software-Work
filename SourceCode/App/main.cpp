@@ -3,6 +3,7 @@
 #include <QStringList>
 
 #include "MainWindow/TASMainWindow.h"
+#include "TASModuleInstaller.h"
 
 #ifdef TAS_WITH_FASTCAE
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
@@ -38,6 +39,8 @@ int main(int argc, char* argv[])
     app.setStyle(QStringLiteral("Fusion"));
 
     TAS::MainWindow window;
+    TAS::installModulePages(&window);
+
     const QStringList arguments = QCoreApplication::arguments();
     for (int index = 1; index < arguments.size(); ++index)
     {
@@ -52,6 +55,12 @@ int main(int argc, char* argv[])
             break;
         }
     }
+
+    // 便于测试与文档截图：TAS_START_PAGE=result 可直接打开指定模块页面。
+    const QString startPage = qEnvironmentVariable("TAS_START_PAGE");
+    if (!startPage.isEmpty())
+        window.showModulePage(startPage);
+
     window.show();
     return app.exec();
 #endif

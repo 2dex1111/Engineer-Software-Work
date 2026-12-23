@@ -1,6 +1,7 @@
 #include "TASMainWindowGenerator.h"
 
 #include "MainWindow/TASMainWindow.h"
+#include "TASModuleInstaller.h"
 
 #include <QCoreApplication>
 #include <QFileInfo>
@@ -15,6 +16,7 @@ namespace TAS
     QWidget* TASMainWindowGenerator::genMainWindow()
     {
         auto* window = new MainWindow();
+        installModulePages(window);
 
         // 支持命令行传入工程文件：TASApp.exe path/to/model.tasproj
         const QStringList arguments = QCoreApplication::arguments();
