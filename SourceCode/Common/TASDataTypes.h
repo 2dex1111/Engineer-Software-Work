@@ -39,6 +39,13 @@ namespace TAS
         double fy = 0.0;
     };
 
+    /** @brief 非当前荷载工况。当前工况的荷载仍存于 TASProject::loads。 */
+    struct LoadCase
+    {
+        QString name;
+        QVector<Load> loads;
+    };
+
     /**
      * @brief 节点自由度约束。二维理想桁架仅考虑 X、Y 平动自由度。
      */
@@ -81,3 +88,4 @@ namespace TAS
         QString outputFileName = QStringLiteral("tas_results.txt");
     };
 }
+
