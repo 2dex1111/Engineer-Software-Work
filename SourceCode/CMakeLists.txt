@@ -1,4 +1,5 @@
 add_subdirectory(Common)
+add_subdirectory(Load)
 add_subdirectory(MainWindow)
 add_subdirectory(Result)
 add_subdirectory(App)
