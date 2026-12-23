@@ -31,7 +31,7 @@
 - **模块接入接口**：`MainWindow::registerModulePage()`、`ProjectManager` 信号与统一数据访问；
 - **示例工程**：`Models/sample_three_bar_truss.tasproj`（三杆三角桁架草案）；
 - **构建/运行/部署/测试**：CMake、`scripts/`、`SourceCode/Tests/`；
-- **文档**：需求分析 v0.2、总体设计说明书 v0.1、待办流程清单 v0.3、成员1工作记录。
+- **文档**：需求分析 v0.2、总体设计说明书 v0.2（成员 3 分支）、待办流程清单 v0.3、成员1工作记录。
 
 ## 文档索引
 
@@ -39,7 +39,8 @@
 |---|---|
 | [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.2） |
 | [待办流程清单](Documents/02_待办流程清单.md) | 成员1完成情况、工作阶段、评审/测试/交付与 Git 流程（v0.3） |
-| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASApp 设计、工程文件格式、接口与部署（v0.1） |
+| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、工程文件格式、接口与部署（v0.2，成员 3 分支） |
+| [成员 3 参数测试记录](Documents/Tests/成员3_参数边界值测试记录.md) | 37 项材料、截面、坐标和工程文件测试 |
 | [成员1工作记录](DevelopmentRecord/成员1_工作记录.md) | 成员1任务记录、实现决策与验证证据 |
 | [二维桁架课程设计_对话归纳与AI交接文档](Documents/References/二维桁架课程设计_对话归纳与AI交接文档.md) | 前期需求与讨论记录 |
 | [FastCAE_开发环境交接](Documents/References/FastCAE_开发环境交接.md) | FastCAE 构建环境、已验证能力与限制 |
@@ -57,7 +58,7 @@ TrussAnalysisSystem/
 │   ├── App/               # TASApp：main + FastCAE FITKApplication 适配
 │   ├── Tests/             # TASCoreTests、TASGuiTests、MaterialTests
 │   ├── Model/             # 待成员2
-│   ├── Parameter/         # 材料与截面参数、单根及批量编辑
+│   ├── Parameter/         # 材料与截面、已有节点坐标、参数检查
 │   ├── Load/              # 待成员4
 │   ├── Solver/            # 待成员5
 │   └── Result/            # 待成员6

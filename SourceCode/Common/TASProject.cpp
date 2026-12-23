@@ -128,6 +128,8 @@ namespace TAS
             object.insert(QStringLiteral("node2"), element.node2);
             object.insert(QStringLiteral("E"), element.E);
             object.insert(QStringLiteral("A"), element.A);
+            if (element.nu.has_value())
+                object.insert(QStringLiteral("nu"), *element.nu);
             elementArray.append(object);
         }
         root.insert(QStringLiteral("elements"), elementArray);
@@ -239,6 +241,13 @@ namespace TAS
             return false;
 
         const auto parseElement = [](const QJsonObject& object, const QString& prefix, Element& element, QString* err) {
+            if (object.contains(QStringLiteral("nu")))
+            {
+                double nu;
+                if (!readDouble(object.value(QStringLiteral("nu")), prefix + QStringLiteral("nu"), nu, err))
+                    return false;
+                element.nu = nu;
+            }
             return readInt(object.value(QStringLiteral("id")), prefix + QStringLiteral("id"), element.id, err) &&
                    readInt(object.value(QStringLiteral("node1")), prefix + QStringLiteral("node1"), element.node1, err) &&
                    readInt(object.value(QStringLiteral("node2")), prefix + QStringLiteral("node2"), element.node2, err) &&

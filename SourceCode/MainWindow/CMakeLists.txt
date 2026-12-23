@@ -1,6 +1,7 @@
 add_library(TASGui STATIC
     ../Parameter/MaterialPage.h
     ../Parameter/MaterialPage.cpp
+    ../Parameter/ParameterValidation.h
     TASMainWindow.h
     TASMainWindow.cpp
     ProjectOverviewPage.h

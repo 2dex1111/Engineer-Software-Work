@@ -18,10 +18,14 @@ namespace TAS
     private:
         void refresh();
         void editSelection();
+        void editNode();
+        void invalidateResults();
 
         ProjectManager* m_manager;
         QTableWidget* m_table;
         QLabel* m_summary;
         QPushButton* m_edit;
+        QTableWidget* m_nodes;
+        QPushButton* m_editNode;
     };
 }
