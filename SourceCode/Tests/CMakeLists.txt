@@ -67,3 +67,50 @@ add_test(NAME TASResultTests COMMAND TASResultTests)
 set_tests_properties(TASResultTests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+# 成员2：模型导入、几何服务、二维显示与界面集成测试。
+add_executable(TASModelTests
+    TASModelTests.cpp
+)
+
+target_link_libraries(TASModelTests PRIVATE
+    TASModel
+    TASCore
+    Qt5::Core
+    Qt5::Test
+)
+
+target_compile_definitions(TASModelTests PRIVATE
+    TAS_MODEL_DIR="${CMAKE_SOURCE_DIR}/Models"
+    TAS_MODEL_TEST_DIR="${CMAKE_SOURCE_DIR}/TestCases/Model"
+)
+
+add_test(NAME TASModelTests COMMAND TASModelTests)
+
+add_executable(TASModelGuiTests
+    TASModelGuiTests.cpp
+)
+
+target_include_directories(TASModelGuiTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+
+target_link_libraries(TASModelGuiTests PRIVATE
+    TASModel
+    TASGui
+    TASCore
+    Qt5::Widgets
+    Qt5::Gui
+    Qt5::Core
+    Qt5::Test
+)
+
+target_compile_definitions(TASModelGuiTests PRIVATE
+    TAS_MODEL_DIR="${CMAKE_SOURCE_DIR}/Models"
+    TAS_MODEL_TEST_DIR="${CMAKE_SOURCE_DIR}/TestCases/Model"
+)
+
+add_test(NAME TASModelGuiTests COMMAND TASModelGuiTests)
+set_tests_properties(TASModelGuiTests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
