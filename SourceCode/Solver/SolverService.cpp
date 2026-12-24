@@ -94,7 +94,8 @@ namespace TAS
             return escaped;
         }
 
-        QProcessEnvironment radiossEnvironment(const QString& executablePath, int threads)
+        QProcessEnvironment radiossEnvironment(const QString& executablePath, int threads,
+                                               const QString& workingDirectory)
         {
             QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
             const QFileInfo executable(executablePath);
@@ -125,6 +126,19 @@ namespace TAS
             if (!environment.contains(QStringLiteral("KMP_STACKSIZE")))
                 environment.insert(QStringLiteral("KMP_STACKSIZE"), QStringLiteral("400m"));
             environment.insert(QStringLiteral("OMP_NUM_THREADS"), QString::number(qMax(1, threads)));
+
+            // Intel Fortran/OpenRadioss 会使用 TEMP/TMP 创建运行文件；某些用户
+            // 临时目录对子进程不可写时 Starter 会以退出码 43 失败。把子进程
+            // 临时目录固定到求解工作目录内，避免继承不可用的系统临时目录。
+            if (!workingDirectory.isEmpty())
+            {
+                const QString tempDirectory = QDir(workingDirectory).filePath(QStringLiteral("radioss_tmp"));
+                if (QDir().mkpath(tempDirectory))
+                {
+                    environment.insert(QStringLiteral("TEMP"), QDir::toNativeSeparators(tempDirectory));
+                    environment.insert(QStringLiteral("TMP"), QDir::toNativeSeparators(tempDirectory));
+                }
+            }
 
             QStringList pathEntries;
             if (!root.isEmpty())
@@ -505,7 +519,8 @@ namespace TAS
         m_process = new QProcess(this);
         m_process->setProcessChannelMode(QProcess::MergedChannels);
         m_process->setWorkingDirectory(m_workingDirectory);
-        m_process->setProcessEnvironment(radiossEnvironment(program, m_manager.project().solver.threads));
+        m_process->setProcessEnvironment(radiossEnvironment(program, m_manager.project().solver.threads,
+                                                             m_workingDirectory));
         m_process->setProgram(program);
         m_process->setArguments(QStringList() << QStringLiteral("-i") << inputFileName
                                                << QStringLiteral("-nt")

@@ -76,6 +76,9 @@ int main(int argc, char* argv[])
     const QString mode = qEnvironmentVariable("TAS_FAKE_MODE",
                                               QStringLiteral("ok"));
     const QDir workingDirectory = QDir::current();
+    writeFile(workingDirectory.filePath(QStringLiteral("tas_fake_environment.txt")),
+              QByteArray("TEMP=") + qgetenv("TEMP") + QByteArray("\nTMP=") +
+                  qgetenv("TMP") + QByteArray("\n"));
 
     if (mode == QStringLiteral("hang"))
     {

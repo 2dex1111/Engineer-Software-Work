@@ -306,21 +306,12 @@ namespace TAS
                 {
                     add(QStringLiteral("LOAD_ZERO_VECTOR"), IssueCategory::Load,
                         QStringLiteral("load"), load.nodeId, QStringLiteral("fx/fy"),
-                        QStringLiteral("工况“%1”中节点 %2 的荷载合力为 0；OpenRadioss 不能求解全零荷载工况。")
-                            .arg(caseName).arg(load.nodeId),
+                        QStringLiteral("工况“%1”中节点 %2 的荷载合力为 0。").arg(caseName).arg(load.nodeId),
                         QStringLiteral("输入非零荷载或删除该荷载记录。"));
                 }
             }
         };
         validateLoadList(project.activeLoadCaseName, project.loads);
-        if (project.loads.isEmpty() && !project.nodes.isEmpty() && !project.elements.isEmpty())
-        {
-            add(QStringLiteral("LOAD_NO_ACTIVE_LOADS"), IssueCategory::Load,
-                QStringLiteral("loadCase"), 0, QStringLiteral("loads"),
-                QStringLiteral("当前工况“%1”没有节点荷载，OpenRadioss 无法求解空荷载工况。")
-                    .arg(project.activeLoadCaseName),
-                QStringLiteral("在当前工况添加至少一个非零节点荷载，或切换到有荷载的工况。"));
-        }
 
         for (const LoadCase& loadCase : project.inactiveLoadCases)
         {

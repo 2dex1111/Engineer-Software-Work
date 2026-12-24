@@ -131,17 +131,6 @@ void TASSolverTests::rejectsInvalidModels()
     project = makeSampleProject();
     project.unitSystem = QStringLiteral("cm-kg");
     QVERIFY(!TAS::SolverInputValidator::validateModel(project).ok());
-
-    project = makeSampleProject();
-    project.loads.clear();
-    const auto noLoadResult = TAS::SolverInputValidator::validateModel(project);
-    QVERIFY(!noLoadResult.ok());
-    QVERIFY(noLoadResult.errors.join(QLatin1Char('|')).contains(QStringLiteral("没有节点荷载")));
-    QVERIFY(!TAS::SolverInputValidator::validateAll(project).ok());
-
-    project = makeSampleProject();
-    project.loads = {{3, 0.0, 0.0}};
-    QVERIFY(!TAS::SolverInputValidator::validateModel(project).ok());
 }
 
 void TASSolverTests::resolvesRunFiles()
@@ -344,6 +333,13 @@ void TASSolverTests::serviceRunsFakeSolver()
     QCOMPARE(manager.project().elementResults.size(), 3);
     QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("tas_model_0000.rad"))));
     QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("tas_model_0001.rad"))));
+    QVERIFY(QDir(QDir(dir.path()).filePath(QStringLiteral("radioss_tmp"))).exists());
+    QFile environmentReport(QDir(dir.path()).filePath(QStringLiteral("tas_fake_environment.txt")));
+    QVERIFY(environmentReport.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString environmentText = QString::fromUtf8(environmentReport.readAll());
+    QVERIFY(environmentText.contains(QStringLiteral("TEMP=")));
+    QVERIFY(environmentText.contains(QStringLiteral("TMP=")));
+    QVERIFY(environmentText.contains(QStringLiteral("radioss_tmp")));
     QVERIFY(QFile::exists(service.lastResultFile()));
     QVERIFY(QFile::exists(service.lastLogFile()));
     QVERIFY2(QFile::exists(service.lastStructuredLogFile()),

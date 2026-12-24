@@ -125,9 +125,9 @@
 
 - `SourceCode/Solver`（静态库 `TASSolver`）：
   - `OpenRadiossDeck`：生成 Starter/Engine 输入卡，支持 `/TRUSS`、`/PROP/TYPE2`、`/MAT/LAW1`、`/BCS`、`/CLOAD`；按唯一 `(E,nu)`、唯一 A 拆分材料/截面/部件，`nu` 缺省沿用 0.3；支持 `m-N-Pa` 与 `mm-N-MPa` 单位声明；
-  - `SolverInputValidator`：求解前最小校验（编号、E/A/可选 `nu`、节点引用、约束数量、单位体系与配置）；空荷载或全零荷载工况在启动 `Starter` 前以错误阻断（`BUG-SOLVER-001`），不再触发 OpenRadioss 退出码 43；
+  - `SolverInputValidator`：求解前最小校验（编号、E/A/可选 `nu`、节点引用、约束数量、单位体系与配置）；空荷载或全零荷载仍保留“结果为零位移”警告；
   - `OpenRadiossResult`：解析 `.sty` 节点位移，按 `N = EA/L·ΔL` 计算杆件轴力，受拉为正、受压为负；
-  - `SolverService`：异步调用 Starter/Engine，自动推导运行环境，记录日志，处理超时/取消/失败，更新工程结果并导出 `.tasres`；
+  - `SolverService`：异步调用 Starter/Engine，自动推导运行环境（子进程 `TEMP/TMP` 固定到求解工作目录的 `radioss_tmp`，避免继承不可用临时目录导致 Starter 退出码 43），记录日志，处理超时/取消/失败，更新工程结果并导出 `.tasres`；
   - `SolverPage`：求解器路径/工作目录/分析方式配置、输入检查、运行/取消、状态/日志、跳转结果页；
 - `SourceCode/Tests`：新增 `TASSolverTests.cpp` 与无求解器回归用的 `TASFakeRadioss.cpp`；默认 16 passed / 2 skipped，真实求解器用例在配置环境变量后通过；
 - 标准算例：`TestCases/Solver/standard_three_bar_truss/`（m-N-Pa 与 mm-N-MPa 两套输入、原始 `.sty` 与 `.tasres` 结果），V-002 位移/轴力最大相对误差约 0.012%；
@@ -136,7 +136,9 @@
 
 > 成员1在合并后的 FastCAE 模式 Release 构建中通过 CTest 10/10，并使用本机 `E:\FastCAE\可执行程序\AppRadioss\OpenRadioss\exec` 下的 Starter/Engine 实跑 `realSolverIfAvailable`：m-N-Pa 与 mm-N-MPa 均通过，位移/轴力与成员5 V-002 记录一致。
 >
-> 说明：该版本 OpenRadioss Starter 无法处理空荷载或全零荷载工况（缺少有效 `/CLOAD` 时会以 `forrtl: severe (43): file name specification error` 退出）。TAS 现在在输入检查阶段将这种情况列为错误，提示“在当前工况添加至少一个非零节点荷载，或切换到有荷载的工况”，不会启动外部求解器。
+> 说明：OpenRadioss/Intel Fortran 子进程会使用 `TEMP/TMP`。若用户系统临时目录对子进程不可写，Starter 会以 `forrtl: severe (43): file name specification error, unit 123456` 退出；这与输入卡内容无关。TAS 已将子进程 `TEMP/TMP` 固定到工作目录下的 `radioss_tmp`，并通过 `TASFakeRadioss` 环境回读断言和真实算例复验（`BUG-SOLVER-001`）。空荷载/全零荷载工况可正常启动 Starter，仍会提示零位移。
+>
+> 隐式线性（`implicit-linear`）需要 MUMPS；当前本机 OpenRadioss 未检测到 MUMPS 时 Engine 会报 `2958 Fatal error: MUMPS required`，试运行请使用默认的 `dynamic-relaxation`。
 
 ![求解设置页面](Documents/Images/成员5_求解设置_求解完成.png)
 
