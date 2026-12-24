@@ -21,6 +21,7 @@ target_include_directories(TASApp PRIVATE
 )
 
 target_link_libraries(TASApp PRIVATE
+    TASSolver
     TASModel
     TASLoad
     TASResult

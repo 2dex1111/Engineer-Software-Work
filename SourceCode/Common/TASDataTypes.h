@@ -82,10 +82,22 @@ namespace TAS
     struct SolverSettings
     {
         QString solverName = QStringLiteral("OpenRadioss");
+        /** OpenRadioss Starter（Runname_0000.rad）可执行文件。为空时尝试从环境变量/PATH 自动探测。 */
         QString executablePath;
+        /** OpenRadioss Engine（Runname_0001.rad）可执行文件。为空时尝试与 Starter 同目录自动探测。 */
+        QString enginePath;
         QString workingDirectory;
         QString inputFileName = QStringLiteral("tas_model_0000.rad");
-        QString outputFileName = QStringLiteral("tas_results.txt");
+        QString outputFileName = QStringLiteral("tas_results.tasres");
+        /** 分析方式："dynamic-relaxation"（默认，显式动力松弛）或 "implicit-linear"（需要 MUMPS）。 */
+        QString analysisMethod = QStringLiteral("dynamic-relaxation");
+        /** 材料密度；单位为当前工程单位体系（m-N-Pa: kg/m3，mm-N-MPa: t/mm3）。0 表示按单位体系取默认值。 */
+        double density = 0.0;
+        /** 动力松弛阻尼周期（s）；0 表示按模型质量/刚度自动估算。 */
+        double relaxationPeriod = 0.0;
+        /** 动力松弛总时长（s）；0 表示按阻尼周期自动估算。 */
+        double relaxationTime = 0.0;
+        int threads = 1;
+        int timeoutSeconds = 300;
     };
 }
-

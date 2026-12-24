@@ -21,9 +21,16 @@ namespace
         project.unitSystem = QStringLiteral("m-N-Pa");
         project.solver.solverName = QStringLiteral("OpenRadioss");
         project.solver.executablePath = QStringLiteral("C:/OpenRadioss/exec/starter_win64.exe");
+        project.solver.enginePath = QStringLiteral("C:/OpenRadioss/exec/engine_win64.exe");
         project.solver.workingDirectory = QStringLiteral("C:/work/tas");
         project.solver.inputFileName = QStringLiteral("tas_model_0000.rad");
-        project.solver.outputFileName = QStringLiteral("tas_results.txt");
+        project.solver.outputFileName = QStringLiteral("tas_results.tasres");
+        project.solver.analysisMethod = QStringLiteral("dynamic-relaxation");
+        project.solver.density = 7850.0;
+        project.solver.relaxationPeriod = 0.01;
+        project.solver.relaxationTime = 0.2;
+        project.solver.threads = 4;
+        project.solver.timeoutSeconds = 120;
 
         project.nodes = {{1, 0.0, 0.0}, {2, 4.0, 0.0}, {3, 2.0, 3.0}};
         project.elements = {
@@ -77,6 +84,10 @@ void TASCoreTests::defaults()
     QCOMPARE(project.name, QStringLiteral("未命名工程"));
     QCOMPARE(project.unitSystem, QStringLiteral("m-N-Pa"));
     QCOMPARE(project.solver.solverName, QStringLiteral("OpenRadioss"));
+    QCOMPARE(project.solver.outputFileName, QStringLiteral("tas_results.tasres"));
+    QCOMPARE(project.solver.analysisMethod, QStringLiteral("dynamic-relaxation"));
+    QCOMPARE(project.solver.threads, 1);
+    QCOMPARE(project.solver.timeoutSeconds, 300);
     QVERIFY(project.nodes.isEmpty());
     QVERIFY(project.elements.isEmpty());
     QVERIFY(project.loads.isEmpty());
@@ -106,9 +117,16 @@ void TASCoreTests::roundTrip()
     QCOMPARE(loaded.unitSystem, source.unitSystem);
     QCOMPARE(loaded.solver.solverName, source.solver.solverName);
     QCOMPARE(loaded.solver.executablePath, source.solver.executablePath);
+    QCOMPARE(loaded.solver.enginePath, source.solver.enginePath);
     QCOMPARE(loaded.solver.workingDirectory, source.solver.workingDirectory);
     QCOMPARE(loaded.solver.inputFileName, source.solver.inputFileName);
     QCOMPARE(loaded.solver.outputFileName, source.solver.outputFileName);
+    QCOMPARE(loaded.solver.analysisMethod, source.solver.analysisMethod);
+    QVERIFY(fuzzyEqual(loaded.solver.density, source.solver.density));
+    QVERIFY(fuzzyEqual(loaded.solver.relaxationPeriod, source.solver.relaxationPeriod));
+    QVERIFY(fuzzyEqual(loaded.solver.relaxationTime, source.solver.relaxationTime));
+    QCOMPARE(loaded.solver.threads, source.solver.threads);
+    QCOMPARE(loaded.solver.timeoutSeconds, source.solver.timeoutSeconds);
 
     QCOMPARE(loaded.nodes.size(), source.nodes.size());
     for (int index = 0; index < source.nodes.size(); ++index)

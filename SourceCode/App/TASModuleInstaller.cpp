@@ -7,6 +7,9 @@
 #include "MainWindow/TASMainWindow.h"
 #include "Model/ModelManagerPage.h"
 #include "Result/ResultPage.h"
+#include "Solver/SolverPage.h"
+
+#include <QObject>
 
 namespace TAS
 {
@@ -29,5 +32,12 @@ namespace TAS
         auto* resultPage = new ResultPage(window);
         resultPage->setProjectManager(window->projectManager());
         window->registerModulePage(QString::fromLatin1(ModuleKeys::Result), resultPage);
+
+        // 成员5：求解计算模块。
+        auto* solverPage = new SolverPage(*window->projectManager(), window);
+        window->registerModulePage(QString::fromLatin1(ModuleKeys::Solver), solverPage);
+        QObject::connect(solverPage, &SolverPage::resultRequested, window, [window]() {
+            window->showModulePage(QString::fromLatin1(ModuleKeys::Result));
+        });
     }
 }

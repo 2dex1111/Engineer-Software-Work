@@ -64,6 +64,22 @@ namespace TAS
             return readString(object.value(keyName), keyName, out, error);
         }
 
+        bool readOptionalInt(const QJsonObject& object, const char* key, int& out, QString* error)
+        {
+            const QString keyName = QString::fromLatin1(key);
+            if (!object.contains(keyName))
+                return true;
+            return readInt(object.value(keyName), keyName, out, error);
+        }
+
+        bool readOptionalDouble(const QJsonObject& object, const char* key, double& out, QString* error)
+        {
+            const QString keyName = QString::fromLatin1(key);
+            if (!object.contains(keyName))
+                return true;
+            return readDouble(object.value(keyName), keyName, out, error);
+        }
+
         template <typename T, typename ParseFunction>
         bool readObjectArray(const QJsonObject& root, const char* key, QVector<T>& out, ParseFunction parse,
                              QString* error)
@@ -108,9 +124,16 @@ namespace TAS
         QJsonObject solverJson;
         solverJson.insert(QStringLiteral("name"), solver.solverName);
         solverJson.insert(QStringLiteral("executablePath"), solver.executablePath);
+        solverJson.insert(QStringLiteral("enginePath"), solver.enginePath);
         solverJson.insert(QStringLiteral("workingDirectory"), solver.workingDirectory);
         solverJson.insert(QStringLiteral("inputFileName"), solver.inputFileName);
         solverJson.insert(QStringLiteral("outputFileName"), solver.outputFileName);
+        solverJson.insert(QStringLiteral("analysisMethod"), solver.analysisMethod);
+        solverJson.insert(QStringLiteral("density"), solver.density);
+        solverJson.insert(QStringLiteral("relaxationPeriod"), solver.relaxationPeriod);
+        solverJson.insert(QStringLiteral("relaxationTime"), solver.relaxationTime);
+        solverJson.insert(QStringLiteral("threads"), solver.threads);
+        solverJson.insert(QStringLiteral("timeoutSeconds"), solver.timeoutSeconds);
         root.insert(QStringLiteral("solver"), solverJson);
 
         QJsonArray nodeArray;
@@ -238,9 +261,16 @@ namespace TAS
             const QJsonObject solverObject = root.value(QStringLiteral("solver")).toObject();
             if (!readOptionalString(solverObject, "name", loaded.solver.solverName, error)) return false;
             if (!readOptionalString(solverObject, "executablePath", loaded.solver.executablePath, error)) return false;
+            if (!readOptionalString(solverObject, "enginePath", loaded.solver.enginePath, error)) return false;
             if (!readOptionalString(solverObject, "workingDirectory", loaded.solver.workingDirectory, error)) return false;
             if (!readOptionalString(solverObject, "inputFileName", loaded.solver.inputFileName, error)) return false;
             if (!readOptionalString(solverObject, "outputFileName", loaded.solver.outputFileName, error)) return false;
+            if (!readOptionalString(solverObject, "analysisMethod", loaded.solver.analysisMethod, error)) return false;
+            if (!readOptionalDouble(solverObject, "density", loaded.solver.density, error)) return false;
+            if (!readOptionalDouble(solverObject, "relaxationPeriod", loaded.solver.relaxationPeriod, error)) return false;
+            if (!readOptionalDouble(solverObject, "relaxationTime", loaded.solver.relaxationTime, error)) return false;
+            if (!readOptionalInt(solverObject, "threads", loaded.solver.threads, error)) return false;
+            if (!readOptionalInt(solverObject, "timeoutSeconds", loaded.solver.timeoutSeconds, error)) return false;
         }
 
         const auto parseNode = [](const QJsonObject& object, const QString& prefix, Node& node, QString* err) {

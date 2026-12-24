@@ -1,0 +1,39 @@
+{
+    "elementResults": [
+        {
+            "axialForce": 3333.69396668935,
+            "elementId": 1
+        },
+        {
+            "axialForce": -6009.114988318339,
+            "elementId": 2
+        },
+        {
+            "axialForce": -6009.139401050985,
+            "elementId": 3
+        }
+    ],
+    "format": "TAS-Result",
+    "generatedAt": "2026-12-23T17:47:44",
+    "nodeResults": [
+        {
+            "nodeId": 2,
+            "ux": 6.6673879333787e-05,
+            "uy": 0
+        },
+        {
+            "nodeId": 3,
+            "ux": 3.3337336373799e-05,
+            "uy": -0.00015242238232943
+        },
+        {
+            "nodeId": 1,
+            "ux": 0,
+            "uy": 0
+        }
+    ],
+    "project": "三杆平面桁架",
+    "solver": "OpenRadioss",
+    "unitSystem": "m-N-Pa",
+    "version": 1
+}

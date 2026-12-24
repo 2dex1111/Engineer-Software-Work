@@ -4,6 +4,7 @@ add_subdirectory(Model)
 add_subdirectory(Load)
 add_subdirectory(MainWindow)
 add_subdirectory(Result)
+add_subdirectory(Solver)
 add_subdirectory(App)
 
 if(BUILD_TESTING)
