@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）、成员2（工程模型管理）、成员4（节点荷载与支座约束）、成员6（结果展示与数据管理）已完成并合入；成员5（求解计算）已实现并完成 V-002 标准算例验证（PR #6 待合并）；成员7输入校验、错误与日志基础库已完成并独立测试**。材料/截面（成员3）、成员5 PR 合并与 FastCAE 模式回归、成员7页面/求解联调及正式质量活动待推进。
+> 当前状态：**成员1/2/4/5/6模块已合入并验证；成员7输入校验、错误与日志已接入求解页/服务，结构化运行日志和真实 OpenRadioss 两单位算例已验证**。成员3材料/截面页面接入主应用、FastCAE/MSVC 回归、V1.0 正式测试、评审二与 V2.0 质量活动待推进。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -31,8 +31,8 @@
 | 模型管理 | 成员2 | 已完成并通过 PR #3 合入 | `SourceCode/Model`（TASModel 库）：CSV/Gmsh 几何导入、节点/杆件编号二维显示、信息表与画布联动、几何增删改和拓扑诊断 |
 | 材料与截面 | 成员3 | 待接入 | 当前为占位页面 |
 | 节点荷载/支座约束 | 成员4 | 已完成并合入 | `SourceCode/Load`（TASLoad 库）：多工况荷载、Fx/Fy 与极坐标输入、支座约束、刚体约束检查；`TASProject` 数据格式升级到 v2 并兼容 v1 |
-| OpenRadioss 求解适配 | 成员5 | 已实现并完成 V-002 验证（PR #6 待合并） | `SourceCode/Solver`（TASSolver 库）：OpenRadioss 输入生成、Starter/Engine 调用、`.sty` 位移解析、杆件轴力计算、`.tasres` 回填、求解页面；真实算例最大相对误差约 0.012% |
-| 输入校验、错误日志与质量基础 | 成员7 | 基础库已完成，页面/求解联接待推进 | `SourceCode/Quality`（TASQuality）：结构化输入校验、连通分量刚度矩阵秩检查、统一错误转换、JSON Lines 日志与求解运行摘要；另有 T01～T24 测试计划、缺陷/评审/报告模板 |
+| OpenRadioss 求解适配 | 成员5 | 已合入并完成 V-002 验证 | `SourceCode/Solver`（TASSolver 库）：OpenRadioss 输入生成、Starter/Engine 调用、`.sty` 位移解析、杆件轴力计算、`.tasres` 回填、求解页面；真实算例最大相对误差约 0.012% |
+| 输入校验、错误日志与质量基础 | 成员7 | 已接入求解页/服务 | `SourceCode/Quality`（TASQuality）：结构化输入校验、连通分量刚度矩阵秩检查、统一错误转换、JSON Lines 日志；统一入口为 `SolverInputValidator::validateAll()`，每次运行写 `tas-YYYYMMDD.log`；另有 T01～T24 测试计划与缺陷/评审/报告模板 |
 
 ### 成员1已交付内容
 
@@ -84,22 +84,23 @@
 
 > 成员4的代码最初由 10 个提交直接推送到 `main`（未走 PR）；成员1已将成员2的 PR #3 与这些提交合并，使 `main`/`develop` 统一，并补齐注册与文档。
 
-### 成员7已交付内容（输入校验与日志基础）
+### 成员7已交付内容（输入校验、日志与求解集成）
 
 - `SourceCode/Quality`（静态库 `TASQuality`，只依赖 TASCore/Qt Core）：
-  - `InputValidator`：检查单位、空模型、节点/杆件 ID、坐标、引用、长度、`E/A`、当前/非当前工况、荷载、支座、OpenRadioss 配置与可选文件系统路径；输出带问题码、对象、字段、用户建议的结构化 `ValidationIssue`；
+  - `InputValidator`：检查单位、空模型、节点/杆件 ID、坐标、引用、长度、`E/A`、当前/非当前工况、荷载、支座、OpenRadioss/OpenCourant、自动探测配置、分析方式/线程/超时/阻尼与可选路径；输出带问题码、对象、字段、用户建议的结构化 `ValidationIssue`；
   - 结构秩检查：按杆件连通分量组装约束后的有效刚度矩阵并选主元消去，定位刚体约束不足、未约束分量和支座看似足够时的内部机构；不替代真实求解；
   - `ErrorHandler`：统一生成模块、问题码、用户消息、技术详情和修正建议，并限制多条提示长度；
   - `AppLogger`：内存与 UTF-8 JSON Lines 日文件日志；`logSolverRun()` 记录命令、工作目录、退出码、正常/超时、耗时及截断到 64 KiB 的 stdout/stderr；写盘失败仍保留内存记录；
-- `SourceCode/Tests/TASQualityTests.cpp`：19 个功能测试方法（QTest 统计 21 passed），原始输出见 `DevelopmentRecord/TestLogs/TASQualityTests.log`，包括方形四杆机构检出和增加斜杆恢复满秩；
+- 求解集成：`SolverInputValidator::validateAll()` 委托统一校验；`SolverPage` 与 `SolverService::start()` 在机构、约束、参数或配置非法时阻止进程启动；`SolverService` 结束时写 `Info/SOLVER_RUN_OK` 或 `Error/SOLVER_RUN_FAILED` JSON Lines 日志，包含完整 Starter/Engine 命令、退出码、耗时、正常/超时及截断输出；
+- `SourceCode/Tests/TASQualityTests.cpp`：21 个功能测试方法（QTest 统计 23 passed），原始输出见 `DevelopmentRecord/TestLogs/TASQualityTests_integration.log`，包括方形四杆机构检出、斜杆恢复满秩、OpenCourant/运行参数和日志落盘；
 - 质量文档与模板：
   - [输入校验与日志基础设计](Documents/06_输入校验与日志基础设计.md)
   - [团队测试计划与用例清单](Documents/Tests/团队测试计划与用例清单.md)（T01～T24）
-  - [团队缺陷清单](Documents/Defects/缺陷清单.md)（已录入成员6的 3 个真实缺陷）
+  - [团队缺陷清单](Documents/Defects/缺陷清单.md)（已录入成员6的 3 个真实缺陷和成员7的 1 个 MSVC 头文件缺陷）
   - [评审记录模板](Documents/Reviews/评审记录模板.md)、[测试报告模板](Documents/Tests/测试报告模板.md)、[质量改进报告模板](Documents/Quality/质量改进报告模板.md)
   - [成员7工作记录](DevelopmentRecord/成员7_工作记录.md)
 
-> 当前边界：`TASQuality` 已编入全量构建和 CTest，但尚未替换模型/荷载/结果页面已有局部提示，也未在求解按钮前接入；真实 OpenRadioss 与成员3/5模块进入后需要做 GUI 与端到端联调。模板不代表评审二、V1.0 测试或质量改进报告已经完成。
+> 当前边界：统一校验和结构化日志已接入求解链路；模型/荷载/结果页面保留自己的即时提示。模板不代表评审二、V1.0 测试或质量改进报告已经完成。
 
 ### 成员5已交付内容（求解计算模块，PR #6）
 
@@ -121,8 +122,8 @@
 | 文档 | 说明 |
 |---|---|
 | [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.5） |
-| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.8） |
-| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.7） |
+| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.9） |
+| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.8） |
 | [输入校验与日志基础设计](Documents/06_输入校验与日志基础设计.md) | 成员7问题码、统一校验规则、连通分量刚度矩阵秩检查、错误与 JSON Lines 日志契约 |
 | [团队测试计划与用例清单](Documents/Tests/团队测试计划与用例清单.md) | T01～T24 正式用例计划、已有模块证据与待执行边界 |
 | [团队缺陷清单](Documents/Defects/缺陷清单.md) | 真实缺陷登记、状态定义和新增缺陷模板 |
@@ -289,9 +290,9 @@ TASLoadMathTests / TASLoadTests / TASLoadGuiTests / TASQualityTests
 - 覆盖合法/非法节点杆件、`E/A`、荷载/工况、支座、求解器/路径、刚体不足、内部机构、未约束连通分量、错误格式和日志落盘；
 - 本次未重新执行 FastCAE/MSVC 模式；该模式需在完整 MSVC/Qt MSVC/FastCAE 开发环境中复验。
 
-### 成员5求解模块合并验证（2026-12-24，纯 Qt Release）
+### 成员7求解集成验证（2026-12-24，纯 Qt Release）
 
-合并 `main` 的成员2/4/7与成员5求解模块后，重新配置并构建，执行全部 10 个测试目标：
+从最新 `origin/main@721a929` 创建成员7求解集成分支，完成统一校验/日志接入后，从空目录重建 95 个步骤并执行全部 10 个测试目标：
 
 ```text
 TASCoreTests / TASGuiTests / TASResultTests / TASModelTests / TASModelGuiTests
@@ -299,9 +300,11 @@ TASLoadMathTests / TASLoadTests / TASLoadGuiTests / TASSolverTests / TASQualityT
 100% tests passed, 0 tests failed out of 10
 ```
 
-- `TASSolverTests`：16 passed、0 failed、2 skipped；设置 `TAS_OPENRADIOSS_STARTER` / `TAS_OPENRADIOSS_ENGINE` 后，m-N-Pa 与 mm-N-MPa 真实求解器用例均通过；
-- 本次为纯 Qt 模式（Qt 5.15.17 MinGW）合并验证；FastCAE/MSVC 模式仍需在团队构建环境复验；
-- 合并后 `TASModuleInstaller` 同时注册模型、荷载、约束、求解、结果页面，原成员2/4页面与成员5求解页可共存。
+- `TASQualityTests`：21 个功能方法，QTest `23 passed、0 failed`；
+- `TASSolverTests`：默认环境 `17 passed、2 skipped`（仅环境变量控制的截图与真实求解器用例跳过）；新增断言验证机构模型在启动前被 `STRUCTURE_SINGULAR_OR_MECHANISM` 阻断，以及成功求解生成 `SOLVER_RUN_OK` JSON Lines 日志；
+- 设置当前电脑 `E:\FastCAE\可执行程序\AppRadioss\OpenRadioss` 的 Starter/Engine 后，单独执行真实求解器用例：`3 passed、0 failed、0 skipped`，m-N-Pa 与 mm-N-MPa 两套均完成，原始日志见 `DevelopmentRecord/TestLogs/TASSolverTests_real_solver_quality_integration.log`；
+- 真实求解工作目录已生成 `tas-20261224.log`，字段包含 `level=info`、`code=SOLVER_RUN_OK`、`exitCode=0`、`normalExit=true`、完整命令、耗时和求解输出；
+- 本次为 Qt 5.15.19 UCRT64/GCC 16.2 纯 Qt 验证；补回了 `ErrorHandler.cpp` 的 `<QStringList>` 以兼容 MSVC/Qt 5.14，但本轮仍无 MSVC/FastCAE 编译环境，需团队目标机复验。
 
 ### 部署
 
@@ -328,7 +331,7 @@ scripts\deploy.cmd
 ## Git 协作
 
 - 远程仓库：`https://github.com/chuyu2356/Engineer-Software-Work.git`（默认分支 `main`）；
-- 当前状态：`main` 已包含成员1/2/4/6模块与成员7基础库；成员5求解模块已推送并通过 PR #6 等待评审合并；后续请通过功能分支 + PR 合并，避免直接向 `main` 推送；
+- 当前状态：`main@721a929` 已包含成员1/2/4/5/6模块与成员7基础库；成员7求解集成后续分支待推送/PR；后续请继续通过功能分支 + PR 合并，避免直接向 `main` 推送；
 - 分支约定：
   - `main`：稳定基线/正式交付；
   - `develop`：日常集成；
@@ -340,11 +343,11 @@ scripts\deploy.cmd
 
 ## 当前下一步
 
-1. 成员5求解模块 PR #6 评审与合并；真实求解已完成 V-002 验证，合并后在 FastCAE/目标 OpenRadioss 环境复跑；
-2. 成员3接入材料/截面页面；成员1/成员5将成员7的 `InputValidator`、`ErrorHandler`、`AppLogger` 接入求解前校验和运行日志；
+1. 评审并合并成员7 `feature/member7/quality-solver-integration` 后续分支；
+2. 成员3将材料/截面模块接入主应用与 `TASModuleInstaller`，补端到端操作测试；
 3. 成员7在 V1.0 构建冻结后执行 T01～T24 中待办项，完成评审二、缺陷回归、交叉测试和质量改进报告的真实记录；
-4. 成员1推进代码/集成评审与文档同步；后续成员的修改请统一走分支/PR 流程；
-5. 团队冻结标准算例，填写模板并形成 V1.0/V2.0 版本。
+4. 成员1推进代码/集成评审与文档同步，后续成员继续走分支/PR；
+5. 团队在 FastCAE/MSVC 目标构建环境复跑 10 套测试，冻结 V1.0/V2.0。
 
 ---
 

@@ -47,6 +47,9 @@ namespace TAS
     {
         bool checkSolverConfiguration = true;
         bool checkFilesystemPaths = false;
+        /** 求解服务允许启动器和默认工作目录自动探测时设为 true。 */
+        bool allowExecutableAutoDetection = false;
+        bool allowDefaultWorkingDirectory = false;
         /**
          * @brief 有效刚度矩阵秩判定时，主元不大于
          *        maxAbs(K) * max(1, n) * singularityTolerance 则视为零主元。

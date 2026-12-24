@@ -1,0 +1,25 @@
+********* Start testing of TASSolverTests *********
+Config: Using QtTest library 5.15.19, Qt 5.15.19 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 16.2.0), windows 11
+PASS   : TASSolverTests::initTestCase()
+PASS   : TASSolverTests::validatesSampleModel()
+PASS   : TASSolverTests::rejectsInvalidModels()
+PASS   : TASSolverTests::resolvesRunFiles()
+PASS   : TASSolverTests::generatesStarterDeck()
+PASS   : TASSolverTests::generatesMillimetreDeck()
+PASS   : TASSolverTests::generatesMultipleMaterialGroups()
+PASS   : TASSolverTests::generatesEngineDecks()
+PASS   : TASSolverTests::parsesDisplacementOutput()
+PASS   : TASSolverTests::computesAxialForces()
+PASS   : TASSolverTests::serviceRunsFakeSolver()
+PASS   : TASSolverTests::unifiedQualityValidatorBlocksMechanism()
+PASS   : TASSolverTests::serviceReportsFailures()
+PASS   : TASSolverTests::serviceCancels()
+PASS   : TASSolverTests::serviceTimesOut()
+PASS   : TASSolverTests::pageCanBeRegistered()
+SKIP   : TASSolverTests::captureSolverScreenshot() 未设置 TAS_SHOT_DIR，跳过求解页面截图。
+C:/Users/lenovo/Documents/Codex/2026-12-21/https-github-com-chuyu2356-engineer-software/Engineer-Software-Work/SourceCode/Tests/TASSolverTests.cpp(485) : message location
+SKIP   : TASSolverTests::realSolverIfAvailable() 未设置 TAS_OPENRADIOSS_STARTER / TAS_OPENRADIOSS_ENGINE，跳过真实求解器验证。
+C:/Users/lenovo/Documents/Codex/2026-12-21/https-github-com-chuyu2356-engineer-software/Engineer-Software-Work/SourceCode/Tests/TASSolverTests.cpp(517) : message location
+PASS   : TASSolverTests::cleanupTestCase()
+Totals: 17 passed, 0 failed, 2 skipped, 0 blacklisted, 2910ms
+********* Finished testing of TASSolverTests *********

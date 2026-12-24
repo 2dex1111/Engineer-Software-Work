@@ -2,6 +2,8 @@
 
 #include <QStringList>
 
+#include <QStringList>
+
 namespace
 {
     QString severityLabel(TAS::IssueSeverity severity)
@@ -64,5 +66,13 @@ namespace TAS
         if (issues.size() > count)
             lines.append(QStringLiteral("其余 %1 条问题已省略。").arg(issues.size() - count));
         return lines.join(QLatin1Char('\n'));
+    }
+
+    QString ErrorHandler::formatIssueLine(const ValidationIssue& issue)
+    {
+        QString line = QStringLiteral("[%1] %2").arg(issue.code, issue.message);
+        if (!issue.suggestion.isEmpty())
+            line += QStringLiteral(" 建议：%1").arg(issue.suggestion);
+        return line;
     }
 }

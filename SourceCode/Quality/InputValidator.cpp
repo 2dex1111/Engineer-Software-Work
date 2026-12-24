@@ -365,39 +365,61 @@ namespace TAS
 
         if (options.checkSolverConfiguration)
         {
-            if (project.solver.solverName.compare(QStringLiteral("OpenRadioss"), Qt::CaseInsensitive) != 0)
+            const QString solverName = project.solver.solverName.trimmed();
+            const bool supportedSolver =
+                solverName.contains(QStringLiteral("openradioss"), Qt::CaseInsensitive) ||
+                solverName.contains(QStringLiteral("opencourant"), Qt::CaseInsensitive);
+            if (!supportedSolver)
             {
                 add(QStringLiteral("SOLVER_UNSUPPORTED_NAME"), IssueCategory::Solver,
                     QStringLiteral("solver"), 0, QStringLiteral("solverName"),
-                    QStringLiteral("当前仅支持 OpenRadioss，配置为：%1。").arg(project.solver.solverName),
-                    QStringLiteral("将求解器名称设为 OpenRadioss。"));
+                    QStringLiteral("当前仅支持 OpenRadioss 或其兼容分支 OpenCourant，配置为：%1。")
+                        .arg(project.solver.solverName),
+                    QStringLiteral("将求解器名称设为 OpenRadioss 或 OpenCourant。"));
             }
-            if (project.solver.executablePath.trimmed().isEmpty())
+            const QString starterPath = project.solver.executablePath.trimmed();
+            if (starterPath.isEmpty())
             {
-                add(QStringLiteral("SOLVER_EMPTY_EXECUTABLE"), IssueCategory::Solver,
-                    QStringLiteral("solver"), 0, QStringLiteral("executablePath"),
-                    QStringLiteral("尚未配置求解器程序路径。"),
-                    QStringLiteral("在求解设置中指定 OpenRadioss 可执行文件。"));
+                if (!options.allowExecutableAutoDetection)
+                {
+                    add(QStringLiteral("SOLVER_EMPTY_EXECUTABLE"), IssueCategory::Solver,
+                        QStringLiteral("solver"), 0, QStringLiteral("executablePath"),
+                        QStringLiteral("尚未配置求解器程序路径。"),
+                        QStringLiteral("在求解设置中指定 OpenRadioss Starter 可执行文件。"));
+                }
             }
-            else if (options.checkFilesystemPaths && !QFileInfo(project.solver.executablePath).isFile())
+            else if (options.checkFilesystemPaths &&
+                     !QFileInfo(starterPath).exists() && !QDir(starterPath).exists())
             {
                 add(QStringLiteral("SOLVER_EXECUTABLE_NOT_FOUND"), IssueCategory::Filesystem,
                     QStringLiteral("solver"), 0, QStringLiteral("executablePath"),
-                    QStringLiteral("找不到求解器程序：%1。").arg(project.solver.executablePath),
+                    QStringLiteral("找不到求解器程序或目录：%1。").arg(starterPath),
                     QStringLiteral("检查路径和文件访问权限。"));
             }
-            if (project.solver.workingDirectory.trimmed().isEmpty())
+            const QString enginePath = project.solver.enginePath.trimmed();
+            if (!enginePath.isEmpty() && options.checkFilesystemPaths &&
+                !QFileInfo(enginePath).exists() && !QDir(enginePath).exists())
+            {
+                add(QStringLiteral("SOLVER_ENGINE_NOT_FOUND"), IssueCategory::Filesystem,
+                    QStringLiteral("solver"), 0, QStringLiteral("enginePath"),
+                    QStringLiteral("找不到 Engine 程序或目录：%1。").arg(enginePath),
+                    QStringLiteral("检查路径和文件访问权限。"));
+            }
+
+            const QString workingDirectory = project.solver.workingDirectory.trimmed();
+            if (workingDirectory.isEmpty() && !options.allowDefaultWorkingDirectory)
             {
                 add(QStringLiteral("SOLVER_EMPTY_WORKDIR"), IssueCategory::Solver,
                     QStringLiteral("solver"), 0, QStringLiteral("workingDirectory"),
                     QStringLiteral("尚未配置求解工作目录。"),
                     QStringLiteral("指定一个存在且可写的求解工作目录。"));
             }
-            else if (options.checkFilesystemPaths && !QDir(project.solver.workingDirectory).exists())
+            else if (!workingDirectory.isEmpty() && options.checkFilesystemPaths &&
+                     !QDir(workingDirectory).exists())
             {
                 add(QStringLiteral("SOLVER_WORKDIR_NOT_FOUND"), IssueCategory::Filesystem,
                     QStringLiteral("solver"), 0, QStringLiteral("workingDirectory"),
-                    QStringLiteral("求解工作目录不存在：%1。").arg(project.solver.workingDirectory),
+                    QStringLiteral("求解工作目录不存在：%1。").arg(workingDirectory),
                     QStringLiteral("创建目录或重新选择工作目录。"));
             }
 
@@ -425,6 +447,41 @@ namespace TAS
                     QStringLiteral("solver"), 0, QStringLiteral("inputFileName/outputFileName"),
                     QStringLiteral("求解输入文件与结果文件不能同名。"),
                     QStringLiteral("为输入和结果文件分别指定不同文件名。"));
+            }
+
+            const QString method = project.solver.analysisMethod.trimmed();
+            if (!method.isEmpty() &&
+                method.compare(QStringLiteral("dynamic-relaxation"), Qt::CaseInsensitive) != 0 &&
+                method.compare(QStringLiteral("implicit-linear"), Qt::CaseInsensitive) != 0)
+            {
+                add(QStringLiteral("SOLVER_UNSUPPORTED_METHOD"), IssueCategory::Solver,
+                    QStringLiteral("solver"), 0, QStringLiteral("analysisMethod"),
+                    QStringLiteral("不支持的分析方式：%1。").arg(method),
+                    QStringLiteral("选择 dynamic-relaxation 或 implicit-linear。"));
+            }
+            if (project.solver.threads < 1)
+            {
+                add(QStringLiteral("SOLVER_INVALID_THREADS"), IssueCategory::Solver,
+                    QStringLiteral("solver"), 0, QStringLiteral("threads"),
+                    QStringLiteral("求解线程数必须不小于 1。"),
+                    QStringLiteral("将线程数设置为正整数。"));
+            }
+            if (project.solver.timeoutSeconds < 1)
+            {
+                add(QStringLiteral("SOLVER_INVALID_TIMEOUT"), IssueCategory::Solver,
+                    QStringLiteral("solver"), 0, QStringLiteral("timeoutSeconds"),
+                    QStringLiteral("求解超时时间必须不小于 1 秒。"),
+                    QStringLiteral("将超时时间设置为正整数秒。"));
+            }
+            if (!isFinite(project.solver.density) || project.solver.density < 0.0 ||
+                !isFinite(project.solver.relaxationPeriod) || project.solver.relaxationPeriod < 0.0 ||
+                !isFinite(project.solver.relaxationTime) || project.solver.relaxationTime < 0.0)
+            {
+                add(QStringLiteral("SOLVER_INVALID_NUMERIC_PARAMETER"), IssueCategory::Solver,
+                    QStringLiteral("solver"), 0,
+                    QStringLiteral("density/relaxationPeriod/relaxationTime"),
+                    QStringLiteral("密度、动力松弛周期和总时长必须为非负有限数。"),
+                    QStringLiteral("修正求解分析参数或填写 0 使用默认值。"));
             }
         }
 

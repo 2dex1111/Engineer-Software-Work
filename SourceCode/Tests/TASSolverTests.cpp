@@ -4,6 +4,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLineEdit>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -83,6 +85,7 @@ private slots:
     void parsesDisplacementOutput();
     void computesAxialForces();
     void serviceRunsFakeSolver();
+    void unifiedQualityValidatorBlocksMechanism();
     void serviceReportsFailures();
     void serviceCancels();
     void serviceTimesOut();
@@ -330,7 +333,55 @@ void TASSolverTests::serviceRunsFakeSolver()
     QVERIFY(QFile::exists(QDir(dir.path()).filePath(QStringLiteral("tas_model_0001.rad"))));
     QVERIFY(QFile::exists(service.lastResultFile()));
     QVERIFY(QFile::exists(service.lastLogFile()));
+    QVERIFY2(QFile::exists(service.lastStructuredLogFile()),
+             qPrintable(service.lastStructuredLogFile()));
     QVERIFY(service.lastResultFile().endsWith(QStringLiteral(".tasres")));
+
+    QFile structured(service.lastStructuredLogFile());
+    QVERIFY(structured.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QList<QByteArray> rawLines = structured.readAll().split('\n');
+    QJsonObject lastEntry;
+    for (const QByteArray& rawLine : rawLines)
+    {
+        const QByteArray line = rawLine.trimmed();
+        if (line.isEmpty())
+            continue;
+        const QJsonObject object = QJsonDocument::fromJson(line).object();
+        if (!object.isEmpty())
+            lastEntry = object;
+    }
+    QCOMPARE(lastEntry.value(QStringLiteral("level")).toString(), QStringLiteral("info"));
+    QCOMPARE(lastEntry.value(QStringLiteral("code")).toString(), QStringLiteral("SOLVER_RUN_OK"));
+    const QJsonObject details =
+        QJsonDocument::fromJson(lastEntry.value(QStringLiteral("details")).toString().toUtf8()).object();
+    QCOMPARE(details.value(QStringLiteral("solver")).toString(), QStringLiteral("OpenRadioss"));
+    QCOMPARE(details.value(QStringLiteral("exitCode")).toInt(), 0);
+    QVERIFY(details.value(QStringLiteral("normalExit")).toBool());
+    QVERIFY(details.value(QStringLiteral("command")).toString().contains(QStringLiteral("tas_model_0000.rad")));
+    QVERIFY(details.value(QStringLiteral("command")).toString().contains(QStringLiteral("tas_model_0001.rad")));
+}
+
+void TASSolverTests::unifiedQualityValidatorBlocksMechanism()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    TAS::ProjectManager manager;
+    manager.newProject(QStringLiteral("机构校验测试"));
+    TAS::TASProject project = makeSampleProject();
+    project.solver.workingDirectory = dir.path();
+    project.boundaryConditions = {{1, false, true}};
+    manager.mutableProject() = project;
+
+    TAS::SolverService service(manager);
+    QSignalSpy spy(&service, &TAS::SolverService::finished);
+    QString error;
+    QVERIFY(!service.start(&error));
+    QVERIFY2(error.contains(QStringLiteral("STRUCTURE_SINGULAR_OR_MECHANISM")), qPrintable(error));
+    QCOMPARE(service.state(), TAS::SolverService::State::Failed);
+    QCOMPARE(spy.count(), 1);
+    QVERIFY(!spy.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(QDir(dir.path()).filePath(QStringLiteral("tas_model_0000.rad"))));
 }
 
 void TASSolverTests::serviceReportsFailures()
@@ -363,6 +414,8 @@ void TASSolverTests::serviceReportsFailures()
         QVERIFY2(!spy.at(0).at(0).toBool(), qPrintable(mode));
         QCOMPARE(service.state(), TAS::SolverService::State::Failed);
         QVERIFY(!service.lastError().isEmpty());
+        QVERIFY2(QFile::exists(service.lastStructuredLogFile()),
+                 qPrintable(service.lastStructuredLogFile()));
     }
     qputenv("TAS_FAKE_MODE", "ok");
 }
