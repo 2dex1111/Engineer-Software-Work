@@ -1,0 +1,27 @@
+********* Start testing of TASQualityTests *********
+Config: Using QtTest library 5.15.19, Qt 5.15.19 (x86_64-little_endian-llp64 shared (dynamic) release build; by GCC 16.2.0), windows 11
+PASS   : TASQualityTests::initTestCase()
+PASS   : TASQualityTests::validTrussPasses()
+PASS   : TASQualityTests::emptyModelReportsMissingNodesAndElements()
+PASS   : TASQualityTests::invalidNodeIdsAndCoordinatesAreReported()
+PASS   : TASQualityTests::invalidElementReferencesAndGeometryAreReported()
+PASS   : TASQualityTests::invalidMaterialSectionIsReported()
+PASS   : TASQualityTests::invalidLoadsAndInactiveCasesAreReported()
+PASS   : TASQualityTests::invalidBoundariesAreReported()
+PASS   : TASQualityTests::insufficientSupportIsDetected()
+PASS   : TASQualityTests::internalMechanismIsDetectedByStiffnessRank()
+PASS   : TASQualityTests::addedDiagonalStabilizesMechanism()
+PASS   : TASQualityTests::disconnectedUnsupportedComponentIsDetected()
+PASS   : TASQualityTests::solverConfigurationAndUnitsAreValidated()
+PASS   : TASQualityTests::acceptsOpenCourantAndAutoResolvedSettings()
+PASS   : TASQualityTests::rejectsInvalidSolverRuntimeParameters()
+PASS   : TASQualityTests::filesystemPathsCanBeCheckedWhenRequested()
+PASS   : TASQualityTests::issueKeysAreStable()
+PASS   : TASQualityTests::errorHandlerFormatsAndLimitsIssues()
+PASS   : TASQualityTests::loggerKeepsMemoryEntriesAndLevels()
+PASS   : TASQualityTests::loggerAppendsJsonLinesToDailyFile()
+PASS   : TASQualityTests::solverRunLogCapturesStateAndTruncatesStreams()
+PASS   : TASQualityTests::loggerDiskFailureKeepsMemoryEntry()
+PASS   : TASQualityTests::cleanupTestCase()
+Totals: 23 passed, 0 failed, 0 skipped, 0 blacklisted, 20ms
+********* Finished testing of TASQualityTests *********

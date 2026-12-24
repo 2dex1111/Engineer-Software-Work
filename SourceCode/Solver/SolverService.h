@@ -2,7 +2,9 @@
 
 #include "Common/TASProject.h"
 
+#include <QByteArray>
 #include <QFile>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QProcess>
 
@@ -43,6 +45,7 @@ namespace TAS
         bool isRunning() const;
         QString lastError() const { return m_lastError; }
         QString lastLogFile() const { return m_lastLogFile; }
+        QString lastStructuredLogFile() const { return m_lastStructuredLogFile; }
         QString lastResultFile() const { return m_lastResultFile; }
         QString workingDirectory() const { return m_workingDirectory; }
         QString runRoot() const { return m_runRoot; }
@@ -91,7 +94,13 @@ namespace TAS
         QString m_currentStage;
         QString m_lastError;
         QString m_lastLogFile;
+        QString m_lastStructuredLogFile;
         QString m_lastResultFile;
+        QString m_commandSummary;
+        QByteArray m_processOutput;
+        QElapsedTimer m_elapsedTimer;
+        int m_lastExitCode = -1;
+        bool m_lastNormalExit = false;
         bool m_finishedEmitted = false;
         bool m_cancelRequested = false;
         bool m_timedOut = false;

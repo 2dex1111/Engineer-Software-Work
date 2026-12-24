@@ -1,12 +1,14 @@
 #include "Solver/SolverService.h"
 
 #include "Common/ProjectManager.h"
+#include "Quality/AppLogger.h"
 #include "Result/ResultFileIO.h"
 #include "Solver/OpenRadiossDeck.h"
 #include "Solver/OpenRadiossResult.h"
 #include "Solver/SolverInputValidator.h"
 
 #include <QDir>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QMetaType>
 #include <QProcessEnvironment>
@@ -379,9 +381,15 @@ namespace TAS
         m_lastError.clear();
         m_lastResultFile.clear();
         m_lastLogFile.clear();
+        m_lastStructuredLogFile.clear();
         m_workingDirectory.clear();
         m_runRoot.clear();
         m_currentStage.clear();
+        m_commandSummary.clear();
+        m_processOutput.clear();
+        m_lastExitCode = -1;
+        m_lastNormalExit = false;
+        m_elapsedTimer.start();
         setState(State::Preparing);
 
         const TASProject project = m_manager.project();
@@ -509,6 +517,11 @@ namespace TAS
         appendLogLine(QStringLiteral("--- 启动 %1：%2 -i %3 -nt %4 ---")
                           .arg(m_currentStage, program, inputFileName,
                                QString::number(qMax(1, m_manager.project().solver.threads))));
+        if (!m_commandSummary.isEmpty())
+            m_commandSummary += QStringLiteral("; ");
+        m_commandSummary += QStringLiteral("%1 -i %2 -nt %3")
+                                .arg(program, inputFileName,
+                                     QString::number(qMax(1, m_manager.project().solver.threads)));
         m_process->start();
         return true;
     }
@@ -516,7 +529,13 @@ namespace TAS
     void SolverService::onProcessReadyRead()
     {
         if (m_process != nullptr)
-            appendLog(QString::fromLocal8Bit(m_process->readAllStandardOutput()));
+        {
+            const QByteArray data = m_process->readAllStandardOutput();
+            if (data.isEmpty())
+                return;
+            m_processOutput.append(data);
+            appendLog(QString::fromLocal8Bit(data));
+        }
     }
 
     void SolverService::onProcessError(QProcess::ProcessError error)
@@ -533,6 +552,8 @@ namespace TAS
     void SolverService::onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus)
     {
         onProcessReadyRead();
+        m_lastExitCode = exitCode;
+        m_lastNormalExit = exitStatus == QProcess::NormalExit;
         if (m_cancelRequested)
         {
             complete(false, State::Cancelled, QStringLiteral("求解已取消。"));
@@ -697,6 +718,29 @@ namespace TAS
         appendLogLine(message);
         if (m_logFile.isOpen())
             m_logFile.close();
+        if (!m_workingDirectory.isEmpty() && m_elapsedTimer.isValid())
+        {
+            AppLogger logger(m_workingDirectory);
+            QString logError;
+            if (logger.logSolverRun(m_manager.project().solver.solverName,
+                                    m_commandSummary,
+                                    m_workingDirectory,
+                                    m_lastExitCode,
+                                    m_lastNormalExit,
+                                    m_timedOut,
+                                    m_elapsedTimer.elapsed(),
+                                    m_processOutput,
+                                    QByteArray(),
+                                    &logError))
+            {
+                m_lastStructuredLogFile =
+                    logger.logFilePath(QDateTime::currentDateTimeUtc().date());
+            }
+            else
+            {
+                appendLogLine(QStringLiteral("[警告] 结构化求解日志写入失败：%1").arg(logError));
+            }
+        }
         emit finished(success, message);
     }
 

@@ -17,6 +17,7 @@ target_include_directories(TASSolver PUBLIC
 
 target_link_libraries(TASSolver PUBLIC
     TASCore
+    TASQuality
     TASResult
     Qt5::Widgets
     Qt5::Gui

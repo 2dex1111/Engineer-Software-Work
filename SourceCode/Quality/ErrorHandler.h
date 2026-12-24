@@ -27,6 +27,7 @@ namespace TAS
     public:
         static AppError fromIssue(const ValidationIssue& issue);
         static QString formatError(const AppError& error);
+        static QString formatIssueLine(const ValidationIssue& issue);
         static QString formatIssues(const QVector<ValidationIssue>& issues, int maxItems = 20);
     };
 }
