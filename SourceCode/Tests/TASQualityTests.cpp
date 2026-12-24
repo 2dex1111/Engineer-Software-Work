@@ -178,6 +178,12 @@ void TASQualityTests::invalidLoadsAndInactiveCasesAreReported()
     QVERIFY(containsIssue(issues, QStringLiteral("LOAD_DUPLICATE_NODE")));
     QVERIFY(containsIssue(issues, QStringLiteral("LOAD_EMPTY_CASE_NAME")));
     QVERIFY(containsIssue(issues, QStringLiteral("LOAD_DUPLICATE_CASE_NAME")));
+
+    TAS::TASProject emptyCase = validProject();
+    emptyCase.loads.clear();
+    const auto emptyCaseIssues = TAS::InputValidator::validate(emptyCase);
+    QVERIFY(containsIssue(emptyCaseIssues, QStringLiteral("LOAD_NO_ACTIVE_LOADS")));
+    QVERIFY(TAS::InputValidator::hasErrors(emptyCaseIssues));
 }
 
 void TASQualityTests::invalidBoundariesAreReported()

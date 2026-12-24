@@ -131,6 +131,17 @@ void TASSolverTests::rejectsInvalidModels()
     project = makeSampleProject();
     project.unitSystem = QStringLiteral("cm-kg");
     QVERIFY(!TAS::SolverInputValidator::validateModel(project).ok());
+
+    project = makeSampleProject();
+    project.loads.clear();
+    const auto noLoadResult = TAS::SolverInputValidator::validateModel(project);
+    QVERIFY(!noLoadResult.ok());
+    QVERIFY(noLoadResult.errors.join(QLatin1Char('|')).contains(QStringLiteral("没有节点荷载")));
+    QVERIFY(!TAS::SolverInputValidator::validateAll(project).ok());
+
+    project = makeSampleProject();
+    project.loads = {{3, 0.0, 0.0}};
+    QVERIFY(!TAS::SolverInputValidator::validateModel(project).ok());
 }
 
 void TASSolverTests::resolvesRunFiles()

@@ -124,8 +124,8 @@
 ### 成员5已交付内容（求解计算模块，2026-12-24 通过 PR #6 合入）
 
 - `SourceCode/Solver`（静态库 `TASSolver`）：
-  - `OpenRadiossDeck`：生成 Starter/Engine 输入卡，支持 `/TRUSS`、`/PROP/TYPE2`、`/MAT/LAW1`、`/BCS`、`/CLOAD`；按唯一 E/A 拆分材料/截面/部件；支持 `m-N-Pa` 与 `mm-N-MPa` 单位声明；
-  - `SolverInputValidator`：求解前最小校验（编号、E/A、节点引用、约束数量、单位体系与配置）；
+  - `OpenRadiossDeck`：生成 Starter/Engine 输入卡，支持 `/TRUSS`、`/PROP/TYPE2`、`/MAT/LAW1`、`/BCS`、`/CLOAD`；按唯一 `(E,nu)`、唯一 A 拆分材料/截面/部件，`nu` 缺省沿用 0.3；支持 `m-N-Pa` 与 `mm-N-MPa` 单位声明；
+  - `SolverInputValidator`：求解前最小校验（编号、E/A/可选 `nu`、节点引用、约束数量、单位体系与配置）；空荷载或全零荷载工况在启动 `Starter` 前以错误阻断（`BUG-SOLVER-001`），不再触发 OpenRadioss 退出码 43；
   - `OpenRadiossResult`：解析 `.sty` 节点位移，按 `N = EA/L·ΔL` 计算杆件轴力，受拉为正、受压为负；
   - `SolverService`：异步调用 Starter/Engine，自动推导运行环境，记录日志，处理超时/取消/失败，更新工程结果并导出 `.tasres`；
   - `SolverPage`：求解器路径/工作目录/分析方式配置、输入检查、运行/取消、状态/日志、跳转结果页；
@@ -135,6 +135,8 @@
 - 详细记录：[成员5求解模块测试记录](Documents/Tests/成员5_求解模块测试记录.md)、[成员5工作记录](DevelopmentRecord/成员5_工作记录.md)、[标准算例说明](TestCases/Solver/standard_three_bar_truss/README.md)。
 
 > 成员1在合并后的 FastCAE 模式 Release 构建中通过 CTest 10/10，并使用本机 `E:\FastCAE\可执行程序\AppRadioss\OpenRadioss\exec` 下的 Starter/Engine 实跑 `realSolverIfAvailable`：m-N-Pa 与 mm-N-MPa 均通过，位移/轴力与成员5 V-002 记录一致。
+>
+> 说明：该版本 OpenRadioss Starter 无法处理空荷载或全零荷载工况（缺少有效 `/CLOAD` 时会以 `forrtl: severe (43): file name specification error` 退出）。TAS 现在在输入检查阶段将这种情况列为错误，提示“在当前工况添加至少一个非零节点荷载，或切换到有荷载的工况”，不会启动外部求解器。
 
 ![求解设置页面](Documents/Images/成员5_求解设置_求解完成.png)
 

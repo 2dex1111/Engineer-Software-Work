@@ -167,9 +167,11 @@ namespace TAS
                 hasNonZeroLoad = true;
         }
         if (!loads.isEmpty() && !hasNonZeroLoad)
-            result.warnings.append(QStringLiteral("当前工况的全部节点荷载均为零，计算结果将为零位移。"));
+            result.errors.append(QStringLiteral("当前工况的全部节点荷载均为零，OpenRadioss 无法求解零荷载工况；请添加非零荷载或删除零荷载记录。"));
         if (loads.isEmpty() && !project.nodes.isEmpty())
-            result.warnings.append(QStringLiteral("当前工况没有节点荷载，计算结果将为零位移。"));
+            result.errors.append(QStringLiteral("当前工况没有节点荷载，OpenRadioss 无法求解空荷载工况；请在当前工况至少添加一个非零节点荷载。"));
+        if (loads.isEmpty() && project.nodes.isEmpty())
+            result.errors.append(QStringLiteral("当前模型没有节点和节点荷载，无法求解。"));
 
         warningList.clear();
         const QHash<int, BoundaryCondition> boundaries = mergedBoundaries(project, &warningList);
