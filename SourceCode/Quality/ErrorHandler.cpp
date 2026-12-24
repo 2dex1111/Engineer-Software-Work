@@ -1,5 +1,7 @@
 #include "Quality/ErrorHandler.h"
 
+#include <QStringList>
+
 namespace
 {
     QString severityLabel(TAS::IssueSeverity severity)
