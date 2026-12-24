@@ -1,5 +1,8 @@
 #include "Solver/SolverInputValidator.h"
 
+#include "Quality/ErrorHandler.h"
+#include "Quality/InputValidator.h"
+
 #include <QSet>
 
 #include <cmath>
@@ -233,10 +236,28 @@ namespace TAS
 
     SolverValidationResult SolverInputValidator::validateAll(const TASProject& project)
     {
-        SolverValidationResult model = validateModel(project);
-        SolverValidationResult settings = validateSettings(project);
-        model.errors.append(settings.errors);
-        model.warnings.append(settings.warnings);
-        return model;
+        // 求解层最终入口复用成员7统一校验器；validateModel/validateSettings
+        // 仍保留给输入卡生成和兼容测试。启动器与工作目录允许由 SolverService
+        // 自动探测，因此这里打开对应选项。
+        ValidationOptions options;
+        options.allowExecutableAutoDetection = true;
+        options.allowDefaultWorkingDirectory = true;
+        const QVector<ValidationIssue> issues = InputValidator::validate(project, options);
+
+        SolverValidationResult result;
+        for (const ValidationIssue& issue : issues)
+        {
+            const QString line = ErrorHandler::formatIssueLine(issue);
+            if (issue.severity == IssueSeverity::Error)
+                appendUnique(result.errors, line);
+            else
+                appendUnique(result.warnings, line);
+        }
+
+        // 保留求解层对“多条荷载/约束按节点合并”和“零荷载”的兼容警告。
+        const SolverValidationResult legacy = validateModel(project);
+        for (const QString& warning : legacy.warnings)
+            appendUnique(result.warnings, warning);
+        return result;
     }
 }

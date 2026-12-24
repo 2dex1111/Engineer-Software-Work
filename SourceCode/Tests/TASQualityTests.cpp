@@ -67,6 +67,8 @@ private slots:
     void addedDiagonalStabilizesMechanism();
     void disconnectedUnsupportedComponentIsDetected();
     void solverConfigurationAndUnitsAreValidated();
+    void acceptsOpenCourantAndAutoResolvedSettings();
+    void rejectsInvalidSolverRuntimeParameters();
     void filesystemPathsCanBeCheckedWhenRequested();
     void issueKeysAreStable();
     void errorHandlerFormatsAndLimitsIssues();
@@ -270,6 +272,43 @@ void TASQualityTests::solverConfigurationAndUnitsAreValidated()
     QVERIFY(containsIssue(issues, QStringLiteral("SOLVER_SAME_INPUT_OUTPUT")));
 }
 
+void TASQualityTests::acceptsOpenCourantAndAutoResolvedSettings()
+{
+    TAS::TASProject project = validProject();
+    project.solver.solverName = QStringLiteral("OpenCourant");
+    project.solver.executablePath.clear();
+    project.solver.enginePath.clear();
+    project.solver.workingDirectory.clear();
+    project.solver.analysisMethod = QStringLiteral("dynamic-relaxation");
+    project.solver.density = 0.0;
+    project.solver.relaxationPeriod = 0.0;
+    project.solver.relaxationTime = 0.0;
+    project.solver.threads = 2;
+    project.solver.timeoutSeconds = 60;
+
+    TAS::ValidationOptions options;
+    options.allowExecutableAutoDetection = true;
+    options.allowDefaultWorkingDirectory = true;
+    const auto issues = TAS::InputValidator::validate(project, options);
+    QVERIFY2(issues.isEmpty(), qPrintable(codes(issues).join(',')));
+}
+
+void TASQualityTests::rejectsInvalidSolverRuntimeParameters()
+{
+    TAS::TASProject project = validProject();
+    project.solver.analysisMethod = QStringLiteral("unknown-method");
+    project.solver.threads = 0;
+    project.solver.timeoutSeconds = 0;
+    project.solver.density = -1.0;
+    project.solver.relaxationPeriod = std::numeric_limits<double>::infinity();
+    project.solver.relaxationTime = -1.0;
+    const auto issues = TAS::InputValidator::validate(project);
+    QVERIFY(containsIssue(issues, QStringLiteral("SOLVER_UNSUPPORTED_METHOD")));
+    QVERIFY(containsIssue(issues, QStringLiteral("SOLVER_INVALID_THREADS")));
+    QVERIFY(containsIssue(issues, QStringLiteral("SOLVER_INVALID_TIMEOUT")));
+    QVERIFY(containsIssue(issues, QStringLiteral("SOLVER_INVALID_NUMERIC_PARAMETER")));
+}
+
 void TASQualityTests::filesystemPathsCanBeCheckedWhenRequested()
 {
     QTemporaryDir directory;
@@ -309,6 +348,8 @@ void TASQualityTests::errorHandlerFormatsAndLimitsIssues()
     first.suggestion = QStringLiteral("请先导入节点。");
     const TAS::AppError error = TAS::ErrorHandler::fromIssue(first);
     QCOMPARE(error.module, QStringLiteral("model"));
+    QVERIFY(TAS::ErrorHandler::formatIssueLine(first).contains(QStringLiteral("[MODEL_NO_NODES]")));
+    QVERIFY(TAS::ErrorHandler::formatIssueLine(first).contains(QStringLiteral("建议：请先导入节点")));
     QVERIFY(TAS::ErrorHandler::formatError(error).contains(QStringLiteral("[MODEL_NO_NODES]")));
     QVERIFY(TAS::ErrorHandler::formatError(error).contains(QStringLiteral("建议：请先导入节点")));
 
