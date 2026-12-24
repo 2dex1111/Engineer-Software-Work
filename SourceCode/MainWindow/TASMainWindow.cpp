@@ -2,8 +2,6 @@
 
 #include "Common/ProjectManager.h"
 #include "Common/TASModuleKeys.h"
-#include "Load/LoadPage.h"
-#include "Load/BoundaryPage.h"
 #include "MainWindow/ModulePlaceholderPage.h"
 #include "MainWindow/NewProjectDialog.h"
 #include "MainWindow/ProjectOverviewPage.h"
@@ -47,8 +45,6 @@ namespace TAS
 
         createActions();
         createDockAndCentral();
-        registerModulePage(ModuleKeys::Load, new LoadPage(*m_projectManager));
-        registerModulePage(ModuleKeys::Constraint, new BoundaryPage(*m_projectManager));
         createMenus();
         createToolBar();
         createStatusBar();

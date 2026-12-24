@@ -68,6 +68,53 @@ set_tests_properties(TASResultTests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
 
+# 成员2：模型导入、几何服务、二维显示与界面集成测试。
+add_executable(TASModelTests
+    TASModelTests.cpp
+)
+
+target_link_libraries(TASModelTests PRIVATE
+    TASModel
+    TASCore
+    Qt5::Core
+    Qt5::Test
+)
+
+target_compile_definitions(TASModelTests PRIVATE
+    TAS_MODEL_DIR="${CMAKE_SOURCE_DIR}/Models"
+    TAS_MODEL_TEST_DIR="${CMAKE_SOURCE_DIR}/TestCases/Model"
+)
+
+add_test(NAME TASModelTests COMMAND TASModelTests)
+
+add_executable(TASModelGuiTests
+    TASModelGuiTests.cpp
+)
+
+target_include_directories(TASModelGuiTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+
+target_link_libraries(TASModelGuiTests PRIVATE
+    TASModel
+    TASGui
+    TASCore
+    Qt5::Widgets
+    Qt5::Gui
+    Qt5::Core
+    Qt5::Test
+)
+
+target_compile_definitions(TASModelGuiTests PRIVATE
+    TAS_MODEL_DIR="${CMAKE_SOURCE_DIR}/Models"
+    TAS_MODEL_TEST_DIR="${CMAKE_SOURCE_DIR}/TestCases/Model"
+)
+
+add_test(NAME TASModelGuiTests COMMAND TASModelGuiTests)
+set_tests_properties(TASModelGuiTests PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+)
+
 # 成员4：独立数学核心及 Qt 服务/界面回归
 add_executable(TASLoadMathTests TASLoadMathTests.cpp)
 target_include_directories(TASLoadMathTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
@@ -106,3 +153,21 @@ add_test(NAME TASSolverTests COMMAND TASSolverTests)
 set_tests_properties(TASSolverTests PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
 )
+
+# 成员7：统一输入校验、错误转换与结构化日志。
+add_executable(TASQualityTests
+    TASQualityTests.cpp
+)
+
+target_include_directories(TASQualityTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+
+target_link_libraries(TASQualityTests PRIVATE
+    TASQuality
+    TASCore
+    Qt5::Core
+    Qt5::Test
+)
+
+add_test(NAME TASQualityTests COMMAND TASQualityTests)
