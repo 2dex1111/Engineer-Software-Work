@@ -128,3 +128,21 @@ add_executable(TASLoadGuiTests TASLoadGuiTests.cpp)
 target_link_libraries(TASLoadGuiTests PRIVATE TASGui TASLoad Qt5::Test)
 add_test(NAME TASLoadGuiTests COMMAND TASLoadGuiTests)
 set_tests_properties(TASLoadGuiTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+# 成员7：统一输入校验、错误转换与结构化日志。
+add_executable(TASQualityTests
+    TASQualityTests.cpp
+)
+
+target_include_directories(TASQualityTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/..
+)
+
+target_link_libraries(TASQualityTests PRIVATE
+    TASQuality
+    TASCore
+    Qt5::Core
+    Qt5::Test
+)
+
+add_test(NAME TASQualityTests COMMAND TASQualityTests)

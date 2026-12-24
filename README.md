@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）、成员2（工程模型管理）、成员4（节点荷载与支座约束）、成员6（结果展示与数据管理）已完成并合入**；材料/截面与 OpenRadioss 求解模块待成员3、成员5接入，输入校验/测试待成员7推进。`main` 与 `develop` 已合并统一到同一集成提交。
+> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）、成员2（工程模型管理）、成员4（节点荷载与支座约束）、成员6（结果展示与数据管理）已完成并合入；成员7输入校验、错误与日志基础库已完成并独立测试**。材料/截面与 OpenRadioss 求解页面待成员3、成员5接入，成员7页面/求解联调与正式质量活动待推进。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -32,7 +32,7 @@
 | 材料与截面 | 成员3 | 待接入 | 当前为占位页面 |
 | 节点荷载/支座约束 | 成员4 | 已完成并合入 | `SourceCode/Load`（TASLoad 库）：多工况荷载、Fx/Fy 与极坐标输入、支座约束、刚体约束检查；`TASProject` 数据格式升级到 v2 并兼容 v1 |
 | OpenRadioss 求解适配 | 成员5 | 待接入 | 当前为占位页面；需完成静态算例与结果格式联调 |
-| 输入校验、日志与质量保障 | 成员7 | 待推进 | 输入校验框架、测试用例、缺陷管理等 |
+| 输入校验、错误日志与质量基础 | 成员7 | 基础库已完成，页面/求解联接待推进 | `SourceCode/Quality`（TASQuality）：结构化输入校验、连通分量刚度矩阵秩检查、统一错误转换、JSON Lines 日志与求解运行摘要；另有 T01～T24 测试计划、缺陷/评审/报告模板 |
 
 ### 成员1已交付内容
 
@@ -84,13 +84,35 @@
 
 > 成员4的代码最初由 10 个提交直接推送到 `main`（未走 PR）；成员1已将成员2的 PR #3 与这些提交合并，使 `main`/`develop` 统一，并补齐注册与文档。
 
+### 成员7已交付内容（输入校验与日志基础）
+
+- `SourceCode/Quality`（静态库 `TASQuality`，只依赖 TASCore/Qt Core）：
+  - `InputValidator`：检查单位、空模型、节点/杆件 ID、坐标、引用、长度、`E/A`、当前/非当前工况、荷载、支座、OpenRadioss 配置与可选文件系统路径；输出带问题码、对象、字段、用户建议的结构化 `ValidationIssue`；
+  - 结构秩检查：按杆件连通分量组装约束后的有效刚度矩阵并选主元消去，定位刚体约束不足、未约束分量和支座看似足够时的内部机构；不替代真实求解；
+  - `ErrorHandler`：统一生成模块、问题码、用户消息、技术详情和修正建议，并限制多条提示长度；
+  - `AppLogger`：内存与 UTF-8 JSON Lines 日文件日志；`logSolverRun()` 记录命令、工作目录、退出码、正常/超时、耗时及截断到 64 KiB 的 stdout/stderr；写盘失败仍保留内存记录；
+- `SourceCode/Tests/TASQualityTests.cpp`：19 个功能测试方法（QTest 统计 21 passed），原始输出见 `DevelopmentRecord/TestLogs/TASQualityTests.log`，包括方形四杆机构检出和增加斜杆恢复满秩；
+- 质量文档与模板：
+  - [输入校验与日志基础设计](Documents/06_输入校验与日志基础设计.md)
+  - [团队测试计划与用例清单](Documents/Tests/团队测试计划与用例清单.md)（T01～T24）
+  - [团队缺陷清单](Documents/Defects/缺陷清单.md)（已录入成员6的 3 个真实缺陷）
+  - [评审记录模板](Documents/Reviews/评审记录模板.md)、[测试报告模板](Documents/Tests/测试报告模板.md)、[质量改进报告模板](Documents/Quality/质量改进报告模板.md)
+  - [成员7工作记录](DevelopmentRecord/成员7_工作记录.md)
+
+> 当前边界：`TASQuality` 已编入全量构建和 CTest，但尚未替换模型/荷载/结果页面已有局部提示，也未在求解按钮前接入；真实 OpenRadioss 与成员3/5模块进入后需要做 GUI 与端到端联调。模板不代表评审二、V1.0 测试或质量改进报告已经完成。
+
 ## 文档索引
 
 | 文档 | 说明 |
 |---|---|
 | [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.5） |
-| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.6） |
-| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASLoad/TASResult/TASApp 设计、工程文件 v2 与 `.tasres` 格式、接口与部署（v0.5） |
+| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.7） |
+| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASLoad/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.6） |
+| [输入校验与日志基础设计](Documents/06_输入校验与日志基础设计.md) | 成员7问题码、统一校验规则、连通分量刚度矩阵秩检查、错误与 JSON Lines 日志契约 |
+| [团队测试计划与用例清单](Documents/Tests/团队测试计划与用例清单.md) | T01～T24 正式用例计划、已有模块证据与待执行边界 |
+| [团队缺陷清单](Documents/Defects/缺陷清单.md) | 真实缺陷登记、状态定义和新增缺陷模板 |
+| [评审记录模板](Documents/Reviews/评审记录模板.md) / [测试报告模板](Documents/Tests/测试报告模板.md) / [质量改进报告模板](Documents/Quality/质量改进报告模板.md) | 评审二、V1.0/V2.0 测试与质量改进的待填写模板 |
+| [成员7工作记录](DevelopmentRecord/成员7_工作记录.md) | 成员7实现、测试、文档与后续交接 |
 | [成员1工作记录](DevelopmentRecord/成员1_工作记录.md) | 成员1任务记录、实现决策与集成同步记录 |
 | [成员6工作记录](DevelopmentRecord/成员6_工作记录.md) | 结果模块实现清单、设计决策与交接说明 |
 | [成员6结果模块测试记录](Documents/Tests/成员6_结果模块测试记录.md) | 18 项自动化用例、V-001 理论解校核、3 个缺陷整改记录 |
@@ -110,10 +132,11 @@ TrussAnalysisSystem/
 ├── .gitignore / .gitattributes
 ├── SourceCode/
 │   ├── Common/            # TASCore：数据结构、工程文件、ProjectManager
+│   ├── Quality/           # TASQuality：输入校验、结构秩检查、错误转换、日志（成员7）
 │   ├── MainWindow/        # TASGui：主界面、概览页、新建对话框、占位页
 │   ├── Result/            # TASResult：结果分析/文件读写/结果页（成员6）
 │   ├── App/               # TASApp：main + FastCAE FITKApplication 适配 + TASModuleInstaller
-│   ├── Tests/             # Core/Gui/Result/Model/ModelGui/LoadMath/Load/LoadGui 共 8 个测试目标
+│   ├── Tests/             # 原有 8 个测试目标 + TASQualityTests
 │   ├── Model/             # TASModel：模型导入、二维显示、节点/杆件管理（成员2）
 │   ├── Parameter/         # 待成员3
 │   ├── Load/              # TASLoad：节点荷载、工况与支座约束（成员4）
@@ -130,6 +153,9 @@ TrussAnalysisSystem/
 │   ├── 01_需求分析.md
 │   ├── 02_待办流程清单.md
 │   ├── 03_总体设计说明书.md
+│   ├── 06_输入校验与日志基础设计.md
+│   ├── Defects/           # 团队缺陷清单
+│   ├── Quality/           # 质量改进报告模板
 │   ├── 04_模型管理模块设计与使用说明.md
 │   ├── 05_荷载与约束模块设计与使用说明.md
 │   ├── Images/            # 主界面与结果模块截图
@@ -199,7 +225,7 @@ $env:PATH = 'C:\Qt\Qt5.14.2\5.14.2\msvc2017_64\bin;' + $env:PATH
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-当前最新验证状态（2026-12-23，合并成员2 PR #3、成员4荷载/约束模块与成员6结果模块后，FastCAE 模式 Release 构建）：
+原主线验证状态（2026-12-23，合并成员2 PR #3、成员4荷载/约束模块与成员6结果模块后，FastCAE 模式 Release 构建）：
 
 ```text
 TASCoreTests     Passed
@@ -221,6 +247,20 @@ TASLoadGuiTests  Passed
 - `TASLoadTests`：8 个 QTest 方法，覆盖荷载/工况/支座增删改、约束检查、v1/v2 持久化迁移与非法工况元数据；
 - `TASLoadGuiTests`：1 个 GUI 测试方法，覆盖 LoadPage/BoundaryPage 操作与状态刷新；
 - 以上 8/8 为成员1在合并后 FastCAE 模式 Release 构建中实际执行的结果；成员2/成员6记录中的纯 Qt 或模块级结果见对应文档。成员2/4 相关文档与证据见 `Documents/04_模型管理模块设计与使用说明.md`、`Documents/05_荷载与约束模块设计与使用说明.md`、`DevelopmentRecord/成员2_功能测试记录.md`、`Documents/Tests/成员4_荷载与约束模块集成测试记录.md`。
+
+### 成员7基础库验证（2026-12-23，纯 Qt Release）
+
+在包含 `TASQuality` 的成员7分支独立重建并执行：
+
+```text
+TASCoreTests / TASGuiTests / TASResultTests / TASModelTests / TASModelGuiTests
+TASLoadMathTests / TASLoadTests / TASLoadGuiTests / TASQualityTests
+100% tests passed, 0 tests failed out of 9
+```
+
+- `TASQualityTests`：19 个功能测试方法，QTest 统计 `21 passed、0 failed、0 skipped`；
+- 覆盖合法/非法节点杆件、`E/A`、荷载/工况、支座、求解器/路径、刚体不足、内部机构、未约束连通分量、错误格式和日志落盘；
+- 本次未重新执行 FastCAE/MSVC 模式；该模式需在完整 MSVC/Qt MSVC/FastCAE 开发环境中复验。
 
 ### 部署
 
@@ -259,9 +299,10 @@ scripts\deploy.cmd
 ## 当前下一步
 
 1. 成员5确认 OpenRadioss 静态桁架输入/调用/结果解析接口，并与成员6的 `.tasres` 结果格式联调；
-2. 成员3接入材料/截面页面；成员7推进输入校验、日志规范、团队测试用例、缺陷管理和回归；
-3. 成员1推进代码/集成评审与文档同步；后续成员的修改请统一走分支/PR 流程；
-4. 团队冻结标准算例，完成 ≥15 个正式测试用例、评审、交叉测试、质量改进报告和 V1.0/V2.0 版本。
+2. 成员3接入材料/截面页面；成员1/成员5将成员7的 `InputValidator`、`ErrorHandler`、`AppLogger` 接入求解前校验和运行日志；
+3. 成员7在 V1.0 构建冻结后执行 T01～T24 中待办项，完成评审二、缺陷回归、交叉测试和质量改进报告的真实记录；
+4. 成员1推进代码/集成评审与文档同步；后续成员的修改请统一走分支/PR 流程；
+5. 团队冻结标准算例，填写模板并形成 V1.0/V2.0 版本。
 
 ---
 
