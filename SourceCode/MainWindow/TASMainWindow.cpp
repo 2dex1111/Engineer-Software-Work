@@ -1,7 +1,6 @@
 #include "MainWindow/TASMainWindow.h"
 
 #include "Common/ProjectManager.h"
-#include "Parameter/MaterialPage.h"
 #include "Common/TASModuleKeys.h"
 #include "MainWindow/ModulePlaceholderPage.h"
 #include "MainWindow/NewProjectDialog.h"
@@ -46,7 +45,6 @@ namespace TAS
 
         createActions();
         createDockAndCentral();
-        registerModulePage(ModuleKeys::Material, new MaterialPage(m_projectManager, this));
         createMenus();
         createToolBar();
         createStatusBar();
@@ -291,14 +289,13 @@ namespace TAS
         if (oldPage == page)
             return true;
 
-        const bool wasCurrent = m_pageStack->currentWidget() == oldPage;
         m_pageStack->removeWidget(oldPage);
         oldPage->deleteLater();
 
         m_modulePages.insert(key, page);
         m_pageStack->addWidget(page);
-        if (wasCurrent)
-            m_pageStack->setCurrentWidget(page);
+        page->setParent(m_pageStack);
+        page->show();
         return true;
     }
 

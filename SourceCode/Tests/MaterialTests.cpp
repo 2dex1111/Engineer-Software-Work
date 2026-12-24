@@ -10,15 +10,16 @@
 #include <QTableWidget>
 #include <QTimer>
 #include "Common/ProjectManager.h"
-#include "Common/TASModuleKeys.h"
-#include "MainWindow/TASMainWindow.h"
+#include "Parameter/MaterialPage.h"
+#include "Parameter/ParameterDocument.h"
 
 class MaterialTests : public QObject
 {
     Q_OBJECT
-    TAS::MainWindow window;
-    TAS::ProjectManager* manager = window.projectManager();
-    QWidget* page = window.modulePage(TAS::ModuleKeys::Material);
+    TAS::ParameterDocument document;
+    TAS::MaterialPage material{&document};
+    TAS::ProjectManager* manager = document.manager();
+    QWidget* page = &material;
     QTableWidget* table = page->findChild<QTableWidget*>("materialTable");
     QPushButton* edit = page->findChild<QPushButton*>("editMaterial");
 
@@ -80,19 +81,20 @@ private slots:
     void init()
     {
         QVERIFY(table && edit && nodes && editNode && tabs);
-        window.showModulePage(TAS::ModuleKeys::Material);
         tabs->setCurrentIndex(0);
-        manager->newProject("M3", {}, "mm-N-MPa", false);
+        QVERIFY(document.fromJson(TAS::TASProject().toJson()));
         QCOMPARE(table->rowCount(), 0);
         QVERIFY(!edit->isEnabled());
         QCOMPARE(nodes->rowCount(), 0);
         QVERIFY(!editNode->isEnabled());
-        auto& p = manager->mutableProject();
+        TAS::TASProject p;
+        p.name = "M3";
+        p.unitSystem = "mm-N-MPa";
         p.nodes = {{1,0,0}, {2,1,0}, {3,1,1}};
         p.elements = {{42,1,2,210000,70}, {7,2,3,190000,80}};
         p.nodeResults = {{2,1,1}};
         p.elementResults = {{7,20}};
-        manager->markModified(false);
+        QVERIFY(document.fromJson(p.toJson()));
         QCOMPARE(table->rowCount(), 2);
         QVERIFY(table->horizontalHeaderItem(2)->text().contains("MPa"));
         table->selectRow(1);
@@ -100,27 +102,27 @@ private slots:
 
     void sampleRoundTrip()
     {
-        QVERIFY(window.openProjectFile(QStringLiteral(TAS_SAMPLE_DIR "/sample_three_bar_truss.tasproj")));
-        window.showModulePage(TAS::ModuleKeys::Material);
+        QVERIFY(document.openProjectFile(QStringLiteral(TAS_SAMPLE_DIR "/sample_three_bar_truss.tasproj")));
         QCOMPARE(table->rowCount(), 3);
         table->selectAll();
-        QVERIFY(!manager->project().elements[0].nu.has_value());
-        QVERIFY(!manager->project().toJson()["elements"].toArray()[0].toObject().contains("nu"));
+        QVERIFY(!document.poisson(0).has_value());
+        QVERIFY(!document.toJson()["elements"].toArray()[0].toObject().contains("nu"));
         QCOMPARE(nodes->horizontalHeaderItem(1)->text(), QString("X (m)"));
         submit("2.1e11", "1.2e-3", "0.3");
         moveNode(2, "-2.5", "3.2e0");
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const auto path = dir.filePath("copy.tasproj");
-        QVERIFY(window.saveProjectAsFile(path));
-        QVERIFY(window.openProjectFile(path));
+        QVERIFY(document.saveProjectAsFile(path));
+        QVERIFY(document.openProjectFile(path));
         QCOMPARE(manager->project().elements.size(), 3);
         for (const auto& e : manager->project().elements)
         {
             QCOMPARE(e.E, 2.1e11);
             QCOMPARE(e.A, 0.0012);
-            QVERIFY(e.nu && *e.nu == 0.3);
         }
+        for (int row = 0; row < 3; ++row)
+            QVERIFY(document.poisson(row) && *document.poisson(row) == 0.3);
         const auto& p = manager->project();
         QCOMPARE(p.nodes[2].id, 3);
         QCOMPARE(p.nodes[2].x, -2.5);
@@ -133,6 +135,69 @@ private slots:
         QCOMPARE(table->item(2,4)->text(), QString("0.3"));
     }
 
+    void multiCaseRoundTrip()
+    {
+        auto p = manager->project();
+        p.activeLoadCaseName = "service";
+        p.loads = {{2, 0, -15}};
+        p.inactiveLoadCases = {{"wind", {{3, -8, 0}}}};
+        p.boundaryConditions = {{1, true, true}, {2, false, true}};
+        auto root = p.toJson();
+        QCOMPARE(root["version"].toInt(), 2);
+        root["extra"] = QStringLiteral("preserved");
+        auto elements = root["elements"].toArray();
+        auto first = elements[0].toObject();
+        first["tag"] = "keep";
+        elements[0] = first;
+        root["elements"] = elements;
+        QVERIFY(document.fromJson(root));
+        table->selectAll();
+        submit("201000", "60", "0.27");
+        moveNode(2, "2", "3");
+        QTemporaryDir dir;
+        const auto file = dir.filePath("cases.tasproj");
+        QVERIFY(dir.isValid());
+        QVERIFY(document.saveProjectAsFile(file));
+        QVERIFY(document.openProjectFile(file));
+        const auto saved = document.toJson();
+        for (const auto& key : {"version", "activeLoadCaseName", "inactiveLoadCases", "loads",
+                                "boundaryConditions", "solver", "extra"})
+            QCOMPARE(saved[key], root.value(key));
+        QCOMPARE(saved["elements"].toArray()[0].toObject()["tag"].toString(), QString("keep"));
+        QVERIFY(manager->project().nodeResults.isEmpty());
+        QVERIFY(manager->project().elementResults.isEmpty());
+        QVERIFY(document.poisson(1) && *document.poisson(1) == 0.27);
+        TAS::TASProject shared;
+        QVERIFY(TAS::TASProject::load(file, shared));
+        QCOMPARE(shared.elements[1].E, 201000.);
+        QCOMPARE(shared.elements[0].A, 60.);
+        QCOMPARE(shared.nodes[2].y, 3.);
+        QCOMPARE(shared.inactiveLoadCases[0].loads[0].fx, -8.);
+    }
+
+    void failedFileOperationKeepsChanges()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        submit("205000", "88", "0");
+        const auto before = document.toJson();
+        QString error;
+        QVERIFY(!document.saveProjectAsFile(dir.filePath("missing/failed.tasproj"), &error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!document.openProjectFile(dir.filePath("missing.tasproj"), &error));
+        auto broken = before;
+        auto elements = broken["elements"].toArray();
+        auto first = elements[0].toObject();
+        first["nu"] = "bad";
+        elements[0] = first;
+        broken["elements"] = elements;
+        QVERIFY(!document.fromJson(broken, &error));
+        QCOMPARE(document.toJson(), before);
+        QVERIFY(manager->isModified());
+        QVERIFY(document.poisson(1).has_value());
+        QCOMPARE(*document.poisson(1), 0.);
+    }
+
     void singleAndReopen()
     {
         submit("2.05e5", "12.5");
@@ -142,10 +207,10 @@ private slots:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const auto path = dir.filePath("material.tasproj");
-        QVERIFY(window.saveProjectAsFile(path));
-        manager->newProject();
+        QVERIFY(document.saveProjectAsFile(path));
+        QVERIFY(document.fromJson(TAS::TASProject().toJson()));
         QVERIFY(table->horizontalHeaderItem(3)->text().contains("(m²)"));
-        QVERIFY(window.openProjectFile(path));
+        QVERIFY(document.openProjectFile(path));
         QCOMPARE(p.elements.size(), 2);
         QCOMPARE(p.elements[0].E, 210000.);
         QCOMPARE(p.elements[0].A, 70.);
@@ -190,11 +255,11 @@ private slots:
     void invalid()
     {
         QFETCH(QString, bad);
-        const auto before = manager->project().toJson();
+        const auto before = document.toJson();
         submit(bad, "30", "0.3", "杆件 7 的弹性模量");
         submit("1e5", bad, "0.3", "杆件 7 的截面面积");
         QVERIFY(!manager->isModified());
-        QCOMPARE(manager->project().toJson(), before);
+        QCOMPARE(document.toJson(), before);
     }
 
     void invalidMixedBatch()
@@ -240,43 +305,42 @@ private slots:
     {
         QFETCH(QString, input);
         QFETCH(bool, accepted);
-        const auto before = manager->project().toJson();
+        const auto before = document.toJson();
         submit({}, {}, input, accepted ? QString() : QString("杆件 7 的泊松比"));
         QCOMPARE(manager->isModified(), accepted);
         if (!accepted)
         {
-            QCOMPARE(manager->project().toJson(), before);
+            QCOMPARE(document.toJson(), before);
             return;
         }
         const auto& project = manager->project();
         QCOMPARE(project.elements[1].E, 190000.);
         QCOMPARE(project.elements[1].A, 80.);
-        TAS::TASProject copy;
-        QVERIFY(TAS::TASProject::fromJson(project.toJson(), copy));
-        QVERIFY(copy.elements[1].nu.has_value());
-        QCOMPARE(*copy.elements[1].nu, input.toDouble());
-        QVERIFY(!copy.elements[0].nu.has_value());
+        TAS::ParameterDocument copy;
+        QVERIFY(copy.fromJson(document.toJson()));
+        QVERIFY(copy.poisson(1).has_value());
+        QCOMPARE(*copy.poisson(1), input.toDouble());
+        QVERIFY(!copy.poisson(0).has_value());
         table->selectRow(1);
         submit({}, {}, "");
-        QVERIFY(!project.elements[1].nu.has_value());
-        QVERIFY(!project.toJson()["elements"].toArray()[1].toObject().contains("nu"));
+        QVERIFY(!document.poisson(1).has_value());
+        QVERIFY(!document.toJson()["elements"].toArray()[1].toObject().contains("nu"));
     }
 
     void mixedPoisson()
     {
-        auto& p = manager->mutableProject();
-        p.elements[0].nu = 0.2;
+        document.setPoisson(0, 0.2);
         manager->markModified(false);
         table->selectAll();
         submit({}, "90");
-        QVERIFY(p.elements[0].nu && *p.elements[0].nu == 0.2);
-        QVERIFY(!p.elements[1].nu);
+        QVERIFY(document.poisson(0) && *document.poisson(0) == 0.2);
+        QVERIFY(!document.poisson(1));
         table->selectAll();
         interact(edit, [&](QDialog* dialog) {
             dialog->findChild<QCheckBox*>("clearPoisson")->setChecked(true);
             confirm(dialog);
         });
-        QVERIFY(!p.elements[0].nu && !p.elements[1].nu);
+        QVERIFY(!document.poisson(0) && !document.poisson(1));
     }
 
     void badStoredPoisson()
@@ -288,11 +352,11 @@ private slots:
         e["nu"] = "0.3";
         elements[1] = e;
         root["elements"] = elements;
-        TAS::TASProject copy;
+        TAS::ParameterDocument copy;
         QString error;
-        QVERIFY(!TAS::TASProject::fromJson(root, copy, &error));
+        QVERIFY(!copy.fromJson(root, &error));
         QVERIFY(error.contains("elements[1].nu"));
-        manager->mutableProject().elements[1].nu = 0.5;
+        document.setPoisson(1, 0.5);
         manager->markModified(false);
         QVERIFY(table->item(1,5)->text().contains("ν"));
         table->selectAll();
@@ -323,10 +387,10 @@ private slots:
         QFETCH(QString, x);
         QFETCH(QString, y);
         QFETCH(QString, expected);
-        const auto before = manager->project().toJson();
+        const auto before = document.toJson();
         moveNode(1, x, y, expected);
         QVERIFY(!manager->isModified());
-        QCOMPARE(manager->project().toJson(), before);
+        QCOMPARE(document.toJson(), before);
     }
 
     void nodeChange()
@@ -347,18 +411,18 @@ private slots:
 
     void cancelAndRefresh()
     {
-        const auto before = manager->project().toJson();
+        const auto before = document.toJson();
         interact(edit, [](QDialog* dialog) {
             dialog->findChild<QLineEdit*>("modulus")->setText("50000");
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Cancel)->click();
         });
-        QCOMPARE(manager->project().toJson(), before);
+        QCOMPARE(document.toJson(), before);
         QVERIFY(!manager->isModified());
         tabs->setCurrentIndex(1);
         nodes->selectRow(2);
         interact(editNode, [&](QDialog* dialog) {
             dialog->findChild<QLineEdit*>("nodeY")->setText("10");
-            manager->newProject("next", {}, "m-N-Pa", false);
+            QVERIFY(document.fromJson(TAS::TASProject().toJson()));
             QVERIFY(!dialog->isVisible());
         });
         QCOMPARE(nodes->rowCount(), 0);

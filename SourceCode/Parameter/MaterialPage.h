@@ -9,11 +9,12 @@ class QTableWidget;
 namespace TAS
 {
     class ProjectManager;
+    class ParameterDocument;
 
     class MaterialPage final : public QWidget
     {
     public:
-        explicit MaterialPage(ProjectManager* manager, QWidget* parent = nullptr);
+        explicit MaterialPage(ParameterDocument* document, QWidget* parent = nullptr);
 
     private:
         void refresh();
@@ -21,6 +22,7 @@ namespace TAS
         void editNode();
         void invalidateResults();
 
+        ParameterDocument* m_document;
         ProjectManager* m_manager;
         QTableWidget* m_table;
         QLabel* m_summary;

@@ -1,6 +1,6 @@
 #include "Parameter/MaterialPage.h"
 #include "Parameter/ParameterValidation.h"
-#include "Common/ProjectManager.h"
+#include "Parameter/ParameterDocument.h"
 
 #include <QCheckBox>
 #include <QDialog>
@@ -110,8 +110,8 @@ namespace TAS
 {
     using namespace ParameterValidation;
 
-    MaterialPage::MaterialPage(ProjectManager* manager, QWidget* parent)
-        : QWidget(parent), m_manager(manager), m_table(new QTableWidget(this)),
+    MaterialPage::MaterialPage(ParameterDocument* document, QWidget* parent)
+        : QWidget(parent), m_document(document), m_manager(document->manager()), m_table(new QTableWidget(this)),
           m_summary(new QLabel(this)), m_edit(new QPushButton("编辑所选杆件", this)),
           m_nodes(new QTableWidget(this)), m_editNode(new QPushButton("编辑节点坐标", this))
     {
@@ -167,7 +167,7 @@ namespace TAS
 
         connect(m_edit, &QPushButton::clicked, this, &MaterialPage::editSelection);
         connect(m_editNode, &QPushButton::clicked, this, &MaterialPage::editNode);
-        connect(manager, &ProjectManager::projectChanged, this, &MaterialPage::refresh);
+        connect(m_manager, &ProjectManager::projectChanged, this, &MaterialPage::refresh);
         refresh();
     }
 
@@ -183,13 +183,14 @@ namespace TAS
         for (int row = 0; row < project.elements.size(); ++row)
         {
             const auto& e = project.elements[row];
+            const auto nu = m_document->poisson(row);
             QStringList issues;
             if (!positive(e.E)) issues << "E";
             if (!positive(e.A)) issues << "A";
-            if (!validPoisson(e.nu)) issues << "ν";
+            if (!validPoisson(nu)) issues << "ν";
             if (!issues.isEmpty()) ++invalid;
             fillRow(m_table, row, {QString::number(e.id), QString("%1 → %2").arg(e.node1).arg(e.node2),
-                                   number(e.E), number(e.A), e.nu ? number(*e.nu) : QString("未设置"),
+                                   number(e.E), number(e.A), nu ? number(*nu) : QString("未设置"),
                                    issues.isEmpty() ? QString("有效") : issues.join("、") + " 无效"},
                     !issues.isEmpty());
         }
@@ -204,7 +205,7 @@ namespace TAS
             fillRow(m_nodes, row, {QString::number(node.id), number(node.x), number(node.y)});
         }
         m_summary->setText(project.elements.isEmpty() && project.nodes.isEmpty()
-            ? QString("暂无节点或杆件。请先建立模型，或打开已有工程。")
+            ? QString("请点击“打开工程”，选择已有节点和杆件的 .tasproj 文件。")
             : QString("单位制 %1    ·    %2 个节点    ·    %3 根杆件    ·    %4 根杆件需要修正")
                 .arg(project.unitSystem).arg(project.nodes.size()).arg(project.elements.size()).arg(invalid));
     }
@@ -222,12 +223,12 @@ namespace TAS
                                                          : QString("批量编辑 %1 根杆件").arg(rows.size())));
 
         struct Field { QLineEdit* input; bool mixed; };
-        auto field = [&](auto member, const QString& name, const QString& label) {
-            const std::optional<double> value = first.*member;
+        auto field = [&](auto get, const QString& name, const QString& label) {
+            const std::optional<double> value = get(rows.first().row());
             auto* editor = dialog.input(name, label, value ? number(*value) : QString());
             for (const auto& index : rows)
             {
-                if (elements[index.row()].*member != first.*member)
+                if (get(index.row()) != value)
                 {
                     editor->clear();
                     editor->setPlaceholderText("多个值，留空保留各杆件原值");
@@ -236,9 +237,9 @@ namespace TAS
             }
             return Field{editor, false};
         };
-        const auto modulus = field(&Element::E, "modulus", labels[0]);
-        const auto area = field(&Element::A, "area", labels[1]);
-        const auto poisson = field(&Element::nu, "poisson", "泊松比 ν（选填）");
+        const auto modulus = field([&](int r) { return elements[r].E; }, "modulus", labels[0]);
+        const auto area = field([&](int r) { return elements[r].A; }, "area", labels[1]);
+        const auto poisson = field([&](int r) { return m_document->poisson(r); }, "poisson", "泊松比 ν（选填）");
         QCheckBox* clearPoisson = nullptr;
         if (poisson.mixed)
         {
@@ -253,7 +254,8 @@ namespace TAS
         }
         dialog.form->addRow(new QLabel("E、A 须大于 0，可用科学计数法。\n−1 < ν < 0.5，理想桁架轴向刚度不使用 ν。"));
 
-        QVector<Element> changes;
+        struct Change { Element element; std::optional<double> nu; };
+        QVector<Change> changes;
         const bool accepted = dialog.confirm([&] {
             changes.clear();
             for (const auto& index : rows)
@@ -270,15 +272,16 @@ namespace TAS
                 };
                 if (!read(modulus, e.E, labels[0]) || !read(area, e.A, labels[1])) return false;
 
+                auto nu = m_document->poisson(index.row());
                 const auto text = poisson.input->text().trimmed();
                 bool ok = true;
                 if ((clearPoisson && clearPoisson->isChecked()) || (!poisson.mixed && text.isEmpty()))
-                    e.nu.reset();
+                    nu.reset();
                 else if (!text.isEmpty())
-                    e.nu = text.toDouble(&ok);
-                if (!ok || !validPoisson(e.nu))
+                    nu = text.toDouble(&ok);
+                if (!ok || !validPoisson(nu))
                     return dialog.invalid(poisson.input, QString("杆件 %1 的泊松比必须满足 −1 < ν < 0.5。").arg(e.id));
-                changes.append(e);
+                changes.append(Change{e, nu});
             }
             return true;
         });
@@ -289,11 +292,11 @@ namespace TAS
         for (int i = 0; i < rows.size(); ++i)
         {
             auto& e = target.elements[rows[i].row()];
-            const auto& next = changes[i];
-            if (e.E == next.E && e.A == next.A && e.nu == next.nu) continue;
+            const auto& next = changes[i].element;
+            if (e.E == next.E && e.A == next.A && m_document->poisson(rows[i].row()) == changes[i].nu) continue;
             e.E = next.E;
             e.A = next.A;
-            e.nu = next.nu;
+            m_document->setPoisson(rows[i].row(), changes[i].nu);
             changed = true;
         }
         if (changed) invalidateResults();

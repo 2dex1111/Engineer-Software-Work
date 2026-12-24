@@ -7,6 +7,7 @@
 #include <QSaveFile>
 #include <QFile>
 #include <QFileInfo>
+#include <QSet>
 
 #include <cmath>
 #include <limits>
@@ -95,7 +96,11 @@ namespace TAS
     {
         QJsonObject root;
         root.insert(QStringLiteral("format"), QString::fromLatin1(FormatName));
-        root.insert(QStringLiteral("version"), FormatVersion);
+        // 单一默认工况继续写入 v1，旧版团队程序仍可读取。
+        // 存在命名或多工况时使用 v2，避免旧版程序静默丢失数据。
+        const bool extendedCases = !inactiveLoadCases.isEmpty() ||
+                                   activeLoadCaseName != QStringLiteral("默认工况");
+        root.insert(QStringLiteral("version"), extendedCases ? FormatVersion : 1);
         root.insert(QStringLiteral("name"), name);
         root.insert(QStringLiteral("description"), description);
         root.insert(QStringLiteral("unitSystem"), unitSystem);
@@ -128,22 +133,28 @@ namespace TAS
             object.insert(QStringLiteral("node2"), element.node2);
             object.insert(QStringLiteral("E"), element.E);
             object.insert(QStringLiteral("A"), element.A);
-            if (element.nu.has_value())
-                object.insert(QStringLiteral("nu"), *element.nu);
             elementArray.append(object);
         }
         root.insert(QStringLiteral("elements"), elementArray);
 
-        QJsonArray loadArray;
-        for (const Load& load : loads)
+        const auto encodeLoads = [](const QVector<Load>& values) {
+            QJsonArray array;
+            for (const Load& load : values)
+                array.append(QJsonObject{{QStringLiteral("nodeId"), load.nodeId},
+                                         {QStringLiteral("fx"), load.fx},
+                                         {QStringLiteral("fy"), load.fy}});
+            return array;
+        };
+        root.insert(QStringLiteral("loads"), encodeLoads(loads));
+        if (extendedCases)
         {
-            QJsonObject object;
-            object.insert(QStringLiteral("nodeId"), load.nodeId);
-            object.insert(QStringLiteral("fx"), load.fx);
-            object.insert(QStringLiteral("fy"), load.fy);
-            loadArray.append(object);
+            root.insert(QStringLiteral("activeLoadCaseName"), activeLoadCaseName);
+            QJsonArray cases;
+            for (const LoadCase& item : inactiveLoadCases)
+                cases.append(QJsonObject{{QStringLiteral("name"), item.name},
+                                         {QStringLiteral("loads"), encodeLoads(item.loads)}});
+            root.insert(QStringLiteral("inactiveLoadCases"), cases);
         }
-        root.insert(QStringLiteral("loads"), loadArray);
 
         QJsonArray boundaryArray;
         for (const BoundaryCondition& bc : boundaryConditions)
@@ -241,13 +252,6 @@ namespace TAS
             return false;
 
         const auto parseElement = [](const QJsonObject& object, const QString& prefix, Element& element, QString* err) {
-            if (object.contains(QStringLiteral("nu")))
-            {
-                double nu;
-                if (!readDouble(object.value(QStringLiteral("nu")), prefix + QStringLiteral("nu"), nu, err))
-                    return false;
-                element.nu = nu;
-            }
             return readInt(object.value(QStringLiteral("id")), prefix + QStringLiteral("id"), element.id, err) &&
                    readInt(object.value(QStringLiteral("node1")), prefix + QStringLiteral("node1"), element.node1, err) &&
                    readInt(object.value(QStringLiteral("node2")), prefix + QStringLiteral("node2"), element.node2, err) &&
@@ -264,6 +268,34 @@ namespace TAS
         };
         if (!readObjectArray(root, "loads", loaded.loads, parseLoad, error))
             return false;
+
+        // v1 仅有顶层 loads，自动迁移为默认工况；v2 显式存储工况元数据。
+        if (versionNumber >= 2)
+        {
+            if (!readString(root.value(QStringLiteral("activeLoadCaseName")),
+                            QStringLiteral("activeLoadCaseName"), loaded.activeLoadCaseName, error))
+                return false;
+            if (loaded.activeLoadCaseName.trimmed().isEmpty() ||
+                loaded.activeLoadCaseName != loaded.activeLoadCaseName.trimmed())
+                return setError(error, QStringLiteral("当前工况名称无效。"));
+            if (!root.value(QStringLiteral("inactiveLoadCases")).isArray())
+                return setError(error, QStringLiteral("inactiveLoadCases 必须为数组。"));
+            QSet<QString> caseNames{loaded.activeLoadCaseName.toCaseFolded()};
+            const auto parseCase = [&parseLoad, &caseNames](const QJsonObject& object, const QString& prefix,
+                                                           LoadCase& item, QString* err) {
+                if (!readString(object.value(QStringLiteral("name")), prefix + QStringLiteral("name"),
+                                item.name, err)) return false;
+                if (item.name.trimmed().isEmpty() || item.name != item.name.trimmed() ||
+                    caseNames.contains(item.name.toCaseFolded()))
+                    return setError(err, prefix + QStringLiteral("工况名称为空、含首尾空白或重复。"));
+                if (!object.value(QStringLiteral("loads")).isArray())
+                    return setError(err, prefix + QStringLiteral("loads 必须为数组。"));
+                caseNames.insert(item.name.toCaseFolded());
+                return readObjectArray(object, "loads", item.loads, parseLoad, err);
+            };
+            if (!readObjectArray(root, "inactiveLoadCases", loaded.inactiveLoadCases, parseCase, error))
+                return false;
+        }
 
         const auto parseBoundary = [](const QJsonObject& object, const QString& prefix, BoundaryCondition& bc,
                                       QString* err) {

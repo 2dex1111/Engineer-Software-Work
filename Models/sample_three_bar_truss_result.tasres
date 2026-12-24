@@ -1,0 +1,39 @@
+{
+    "format": "TAS-Result",
+    "version": 1,
+    "project": "三杆三角桁架示例（草案）",
+    "unitSystem": "m-N-Pa",
+    "solver": "OpenRadioss",
+    "generatedAt": "2026-12-23T15:00:00",
+    "nodeResults": [
+        {
+            "nodeId": 1,
+            "ux": 0.0,
+            "uy": 0.0
+        },
+        {
+            "nodeId": 2,
+            "ux": 0.0000666667,
+            "uy": 0.0
+        },
+        {
+            "nodeId": 3,
+            "ux": 0.0000333333,
+            "uy": -0.00015243
+        }
+    ],
+    "elementResults": [
+        {
+            "elementId": 1,
+            "axialForce": 3333.3
+        },
+        {
+            "elementId": 2,
+            "axialForce": -6009.3
+        },
+        {
+            "elementId": 3,
+            "axialForce": -6009.3
+        }
+    ]
+}

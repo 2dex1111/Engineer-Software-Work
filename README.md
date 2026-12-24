@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）已完成并验证**，成员3已接入[材料与截面参数页面](DevelopmentRecord/成员3_工作记录.md)
+> 当前状态：**成员1（主界面 / 工程管理 / FastCAE 集成）、成员2（工程模型管理）、成员4（节点荷载与支座约束）、成员6（结果展示与数据管理）已完成并合入**；材料/截面与 OpenRadioss 求解模块待成员3、成员5接入，输入校验/测试待成员7推进。`main` 与 `develop` 已合并统一到同一集成提交。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -16,32 +16,88 @@
 
 ## 已确认信息
 
-- 团队人数：**7 人**（具体姓名/学号与最终分工待填写）；
+- 团队人数：**7 人**（名单与最终分工已收集）；
 - 求解器：**OpenRadioss**（starter/engine 独立可执行程序；本工作区已验证支持 `/TRUSS` + `/PROP/TYPE2`）；
 - 开发语言：**C++**；
 - 开发环境：FastCAE 源码（`E:\FastCAE`）+ Qt 5.14.2 MSVC2017 64-bit + VS2022 + CMake；
 - 当前 FastCAE/AppRadioss 前端没有 Truss 属性类、`/PROP/TYPE2` 适配器或 `/TRUSS` 读写适配器，因此 TAS 需要自行实现 Truss 前后处理或进行二次开发扩展。
 
-## 成员1已交付内容
+## 已完成模块与交付内容
+
+| 模块 | 负责人 | 状态 | 说明 |
+|---|---|---|---|
+| 数据结构、工程管理、主界面、FastCAE 集成 | 成员1 | 已完成初版 | `.tasproj` 工程读写、主界面、概览页、模块注册接口、FastCAE `FITKApplication` 接入 |
+| 结果展示与数据管理 | 成员6 | 已完成并合入 | `SourceCode/Result`（TASResult 库）：结果统计/校验、变形图、位移与轴力表、CSV/`.tasres` 导入导出 |
+| 模型管理 | 成员2 | 已完成并通过 PR #3 合入 | `SourceCode/Model`（TASModel 库）：CSV/Gmsh 几何导入、节点/杆件编号二维显示、信息表与画布联动、几何增删改和拓扑诊断 |
+| 材料与截面 | 成员3 | 待接入 | 当前为占位页面 |
+| 节点荷载/支座约束 | 成员4 | 已完成并合入 | `SourceCode/Load`（TASLoad 库）：多工况荷载、Fx/Fy 与极坐标输入、支座约束、刚体约束检查；`TASProject` 数据格式升级到 v2 并兼容 v1 |
+| OpenRadioss 求解适配 | 成员5 | 待接入 | 当前为占位页面；需完成静态算例与结果格式联调 |
+| 输入校验、日志与质量保障 | 成员7 | 待推进 | 输入校验框架、测试用例、缺陷管理等 |
+
+### 成员1已交付内容
 
 - **统一数据结构**：节点、杆件、节点荷载、支座约束、节点/杆件结果、求解器配置；
-- **工程管理**：`.tasproj`（JSON v1）新建/打开/保存/另存、未保存修改提示、命令行打开工程；
+- **工程管理**：`.tasproj`（JSON，当前格式版本 v2，兼容读取 v1）新建/打开/保存/另存、未保存修改提示、命令行打开工程；
 - **主界面**：菜单/工具栏、工程与模块导航树、工程概览页、模块占位页、状态栏；
 - **FastCAE 集成**：`TASApp` 使用 `FITKApplication` + `TASMainWindowGenerator` + 全局数据/组件工厂；
-- **模块接入接口**：`MainWindow::registerModulePage()`、`ProjectManager` 信号与统一数据访问；
+- **模块接入接口**：`MainWindow::registerModulePage()`、`TASModuleInstaller` 集中注册、`ProjectManager` 信号与统一数据访问；
 - **示例工程**：`Models/sample_three_bar_truss.tasproj`（三杆三角桁架草案）；
 - **构建/运行/部署/测试**：CMake、`scripts/`、`SourceCode/Tests/`；
-- **文档**：需求分析 v0.2、总体设计说明书 v0.2（成员 3 分支）、待办流程清单 v0.3、成员1工作记录。
+- **文档**：需求分析、总体设计说明书、待办流程清单、成员1工作记录。
+
+### 成员6已交付内容（结果模块，2026-12-23 合入）
+
+- `SourceCode/Result`（静态库 `TASResult`）：
+  - `ResultAnalyzer`：结果摘要、最大位移/拉压轴力统计、变形坐标换算、自动放大系数、结果合法性校验；
+  - `ResultFileIO`：`.tasres`（JSON v1）导入/导出、CSV 导出（UTF-8 BOM，节点位移/杆件轴力两节）；
+  - `ResultDeformedView`：变形图（未变形虚线 + 按轴力着色变形线、图例、放大系数、节点编号）；
+  - `ResultPage`：摘要区、导入/导出工具条、变形图/节点位移/杆件轴力三个页签、异常提示；
+- `SourceCode/App/TASModuleInstaller`：将结果页注册到主窗口 `result` 模块，替换原占位页；
+- `SourceCode/Tests/TASResultTests.cpp`：18 项自动化用例 + 1 项截图用例（默认跳过）；
+- 示例：`Models/sample_three_bar_truss_solved.tasproj`、`Models/sample_three_bar_truss_result.tasres`；
+- 理论算例 V-001：三杆三角桁架理论解与软件结果显示/导出校核，结果记录见 `Documents/Tests/成员6_结果模块测试记录.md`；
+- 结果展示截图：`Documents/Images/成员6_结果展示_变形图.png`、`成员6_结果展示_节点位移.png`、`成员6_结果展示_杆件轴力.png`。
+
+> 结果页与 `.tasres` 契约的设计说明见总体设计说明书 §6.4。成员6的测试记录为纯 Qt 模式（`TAS_ENABLE_FASTCAE=OFF`）执行；成员1在合并成员2/成员4模块后的 FastCAE 模式下重新构建并确认 8/8 测试套件通过（见下文测试结果）。
+
+### 成员2已交付内容（工程模型管理，2026-12-23 通过 PR #3 合入）
+
+- `SourceCode/Model`（静态库 `TASModel`）：`ModelImporter`（TAS 几何 CSV、Gmsh 2.2 ASCII 两节点线单元及错误码）、`ModelService`（节点/杆件增删改、引用级联、替换规则、长度/范围/连通性诊断）、`TrussModelView`（节点/杆件/编号绘制、适应窗口、缩放与选择高亮）、`ModelManagerPage`（信息表、编辑对话框、成功/失败反馈）；
+- `SourceCode/App/TASModuleInstaller`：在 `installModulePages()` 中注册模型管理页，沿用成员1/6 的集中接入约定；
+- 模型：`Models/truss_simple.tasproj`、`Models/truss_simple.tasmodel.csv`、`Models/truss_simple.msh`、`Models/truss_cantilever.tasmodel.csv`；新杆件 E/A 默认 0，材料/截面由成员3设置；
+- 测试：`SourceCode/Tests/TASModelTests.cpp`（26 个核心测试方法）与 `TASModelGuiTests.cpp`（8 个界面/集成方法），覆盖导入、非法输入保留原数据、编辑、保存往返、选择/缩放与摘要；
+- 文档与证据：[模型管理模块设计与使用说明](Documents/04_模型管理模块设计与使用说明.md)、[成员2工作记录](DevelopmentRecord/成员2_工作记录.md)、[成员2功能测试记录](DevelopmentRecord/成员2_功能测试记录.md)、[Excel版测试记录](Documents/Tests/成员2_模型管理功能测试记录.xlsx)，以及 `DevelopmentRecord/Images/Model/` 下 6 张真实运行截图和 `DevelopmentRecord/TestLogs/` 原始日志。
+
+> 成员2的模块级记录不替代团队正式评审、组间交叉测试和总体质量报告；成员1已在合并后的 FastCAE 模式 Release 构建中复验全部 8/8 测试套件。
+
+### 成员4已交付内容（节点荷载与支座约束，2026-12-23 合入）
+
+- `SourceCode/Load`（静态库 `TASLoad`）：
+  - `LoadPage`：工况新建/切换/重命名/删除，节点荷载 Fx/Fy 或“大小/方向角”输入，表格显示合力与方向，同一工况同一节点只保留一条合力，修改后清空结果；
+  - `BoundaryPage`：铰支座、X 向滚动支座、Y 向滚动支座预设，节点约束增删改及状态提示；
+  - `LoadConditionService`：荷载、约束、工况的统一写入与校验接口，失败不修改工程，成功调用 `markModified()`；
+  - `LoadMath`：纯 C++17 极坐标换算、荷载合法性检查与刚体约束检查（不替代刚度矩阵奇异/内部机构检查）；
+- 数据模型升级：`TASProject::FormatVersion = 2`，新增 `LoadCase`、`activeLoadCaseName`、`inactiveLoadCases`；只有一个默认工况时仍写 version 1，存在多工况/自定义工况名时写 version 2，读取兼容 v1；
+- 模块接入：成员4原先在 `TASMainWindow` 构造函数中直接注册荷载/约束页；成员1集成时统一迁移到 `TASModuleInstaller::installModulePages()`；
+- 测试：`TASLoadMathTests`（独立数学检查）、`TASLoadTests`（8 个 QTest 方法）、`TASLoadGuiTests`（1 个 GUI 方法），在合并后的 FastCAE 模式 CTest 8/8 中通过；
+- 文档与证据：[荷载与约束模块设计与使用说明](Documents/05_荷载与约束模块设计与使用说明.md)、[成员4工作记录](DevelopmentRecord/成员4_工作记录.md)、[成员4荷载约束模块集成测试记录](Documents/Tests/成员4_荷载与约束模块集成测试记录.md)。
+
+> 成员4的代码最初由 10 个提交直接推送到 `main`（未走 PR）；成员1已将成员2的 PR #3 与这些提交合并，使 `main`/`develop` 统一，并补齐注册与文档。
 
 ## 文档索引
 
 | 文档 | 说明 |
 |---|---|
-| [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.2） |
-| [待办流程清单](Documents/02_待办流程清单.md) | 成员1完成情况、工作阶段、评审/测试/交付与 Git 流程（v0.3） |
-| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、工程文件格式、接口与部署（v0.2，成员 3 分支） |
-| [成员 3 参数测试记录](Documents/Tests/成员3_参数边界值测试记录.md) | 37 项材料、截面、坐标和工程文件测试 |
-| [成员1工作记录](DevelopmentRecord/成员1_工作记录.md) | 成员1任务记录、实现决策与验证证据 |
+| [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.5） |
+| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.6） |
+| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASLoad/TASResult/TASApp 设计、工程文件 v2 与 `.tasres` 格式、接口与部署（v0.5） |
+| [成员1工作记录](DevelopmentRecord/成员1_工作记录.md) | 成员1任务记录、实现决策与集成同步记录 |
+| [成员6工作记录](DevelopmentRecord/成员6_工作记录.md) | 结果模块实现清单、设计决策与交接说明 |
+| [成员6结果模块测试记录](Documents/Tests/成员6_结果模块测试记录.md) | 18 项自动化用例、V-001 理论解校核、3 个缺陷整改记录 |
+| [模型管理模块设计与使用说明](Documents/04_模型管理模块设计与使用说明.md) | 成员2模块架构、格式、规则、操作流程和接口边界 |
+| [荷载与约束模块设计与使用说明](Documents/05_荷载与约束模块设计与使用说明.md) | 成员4模块数据模型、多工况、校验、界面操作与格式 v2 兼容说明 |
+| [成员2工作记录](DevelopmentRecord/成员2_工作记录.md) / [成员2功能测试记录](DevelopmentRecord/成员2_功能测试记录.md) | 成员2实现、真实测试、截图与自检改进证据 |
+| [成员4工作记录](DevelopmentRecord/成员4_工作记录.md) / [成员4集成测试记录](Documents/Tests/成员4_荷载与约束模块集成测试记录.md) | 成员4提交内容整理与合并后 FastCAE 模式验证证据 |
 | [二维桁架课程设计_对话归纳与AI交接文档](Documents/References/二维桁架课程设计_对话归纳与AI交接文档.md) | 前期需求与讨论记录 |
 | [FastCAE_开发环境交接](Documents/References/FastCAE_开发环境交接.md) | FastCAE 构建环境、已验证能力与限制 |
 
@@ -55,27 +111,33 @@ TrussAnalysisSystem/
 ├── SourceCode/
 │   ├── Common/            # TASCore：数据结构、工程文件、ProjectManager
 │   ├── MainWindow/        # TASGui：主界面、概览页、新建对话框、占位页
-│   ├── App/               # TASApp：main + FastCAE FITKApplication 适配
-│   ├── Tests/             # TASCoreTests、TASGuiTests、MaterialTests
-│   ├── Model/             # 待成员2
-│   ├── Parameter/         # 材料与截面、已有节点坐标、参数检查
-│   ├── Load/              # 待成员4
-│   ├── Solver/            # 待成员5
-│   └── Result/            # 待成员6
+│   ├── Result/            # TASResult：结果分析/文件读写/结果页（成员6）
+│   ├── App/               # TASApp：main + FastCAE FITKApplication 适配 + TASModuleInstaller
+│   ├── Tests/             # Core/Gui/Result/Model/ModelGui/LoadMath/Load/LoadGui 共 8 个测试目标
+│   ├── Model/             # TASModel：模型导入、二维显示、节点/杆件管理（成员2）
+│   ├── Parameter/         # 待成员3
+│   ├── Load/              # TASLoad：节点荷载、工况与支座约束（成员4）
+│   └── Solver/            # 待成员5
 ├── Models/
 │   ├── sample_three_bar_truss.tasproj
+│   ├── sample_three_bar_truss_solved.tasproj
+│   ├── sample_three_bar_truss_result.tasres
+│   ├── truss_simple.tasproj / truss_simple.tasmodel.csv / truss_simple.msh
+│   ├── truss_cantilever.tasmodel.csv
 │   └── README.md
 ├── scripts/               # build / run_dev / deploy（.ps1 + .cmd）
 ├── Documents/
 │   ├── 01_需求分析.md
 │   ├── 02_待办流程清单.md
 │   ├── 03_总体设计说明书.md
-│   ├── Images/TAS_MainWindow.png
+│   ├── 04_模型管理模块设计与使用说明.md
+│   ├── 05_荷载与约束模块设计与使用说明.md
+│   ├── Images/            # 主界面与结果模块截图
+│   ├── Tests/             # 成员6结果记录、成员2模型测试记录、成员4集成测试记录
 │   ├── References/
 │   ├── Reviews/
-│   ├── Tests/
 │   └── Meetings/
-├── DevelopmentRecord/
+├── DevelopmentRecord/     # 成员1/2/4/6工作记录与成员2测试证据
 ├── TestCases/
 ├── Version_V1.0/
 ├── Version_V2.0/
@@ -124,7 +186,11 @@ cmake --build E:\FastCAE\TrussAnalysisSystem\build --config Release --parallel 8
 scripts\run_dev.cmd Models\sample_three_bar_truss.tasproj
 ```
 
-或直接运行 `build\bin\Release\TASApp.exe`（FastCAE 模式需要 Qt `bin` 目录在 `PATH` 中）。也支持命令行传入 `.tasproj` 工程文件。
+- 已求解示例（含理论解）：`Models\sample_three_bar_truss_solved.tasproj`；
+- 结果文件示例（导入/显示演示）：`Models\sample_three_bar_truss_result.tasres`；
+- 或直接运行 `build\bin\Release\TASApp.exe`（FastCAE 模式需要 Qt `bin` 目录在 `PATH` 中）；
+- 也支持命令行传入 `.tasproj` 工程文件；
+- 纯 Qt 启动模式可用 `TAS_START_PAGE=result` 直接打开结果页；FastCAE 模式当前需在主窗口中手动切换页面（该环境变量目前仅在独立 Qt 启动分支处理）。
 
 ### 测试
 
@@ -133,11 +199,28 @@ $env:PATH = 'C:\Qt\Qt5.14.2\5.14.2\msvc2017_64\bin;' + $env:PATH
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-当前成员1自测状态（2026-12-21，Release 构建）：
+当前最新验证状态（2026-12-23，合并成员2 PR #3、成员4荷载/约束模块与成员6结果模块后，FastCAE 模式 Release 构建）：
 
-- `TASCoreTests`：9 个测试方法通过（QTest 统计 11 passed）；
-- `TASGuiTests`：4 个测试方法通过（QTest 统计 6 passed）；
-- `TASApp`：FastCAE 模式启动、打开示例工程、独立部署目录运行均已验证。
+```text
+TASCoreTests     Passed
+TASGuiTests      Passed
+TASResultTests   Passed
+TASModelTests    Passed
+TASModelGuiTests Passed
+TASLoadMathTests Passed
+TASLoadTests     Passed
+TASLoadGuiTests  Passed
+100% tests passed out of 8
+```
+
+- `TASCoreTests`：9 个测试方法（QTest 统计 11 passed）；
+- `TASGuiTests`：4 个测试方法（QTest 统计 6 passed）；
+- `TASResultTests`：QTest 统计 20 passed、0 failed、1 skipped；跳过项为仅在设置 `TAS_SHOT_DIR` 时运行的文档截图用例；成员6的测试记录另含 1 项应用集成冒烟与 V-001 理论解校核；
+- `TASModelTests` / `TASModelGuiTests`：成员2记录为 26 个核心测试方法（QTest 统计 28 passed）与 8 个界面/集成方法（QTest 统计 11 passed），覆盖 CSV/Gmsh 导入、非法输入、编辑、保存往返、显示与界面集成；
+- `TASLoadMathTests`：独立 C++ 数学检查（极坐标换算、合法性、刚体约束）；
+- `TASLoadTests`：8 个 QTest 方法，覆盖荷载/工况/支座增删改、约束检查、v1/v2 持久化迁移与非法工况元数据；
+- `TASLoadGuiTests`：1 个 GUI 测试方法，覆盖 LoadPage/BoundaryPage 操作与状态刷新；
+- 以上 8/8 为成员1在合并后 FastCAE 模式 Release 构建中实际执行的结果；成员2/成员6记录中的纯 Qt 或模块级结果见对应文档。成员2/4 相关文档与证据见 `Documents/04_模型管理模块设计与使用说明.md`、`Documents/05_荷载与约束模块设计与使用说明.md`、`DevelopmentRecord/成员2_功能测试记录.md`、`Documents/Tests/成员4_荷载与约束模块集成测试记录.md`。
 
 ### 部署
 
@@ -145,20 +228,25 @@ ctest --test-dir build -C Release --output-on-failure
 scripts\deploy.cmd
 ```
 
-输出到 `dist\TAS\`（不提交到 Git）。脚本复制 FastCAE DLL、运行 `windeployqt` 并补充 `Qt5Network.dll`；已验证 `dist\TAS\TASApp.exe` 在不设置 Qt `PATH` 的最小环境中启动。
+输出到 `dist\TAS\`（不提交到 Git）。脚本复制 FastCAE DLL、运行 `windeployqt` 并补充 `Qt5Network.dll`；成员1此前已验证 `dist\TAS\TASApp.exe` 在未设置 Qt `PATH` 的最小环境中启动。合并成员2/4/6模块后，本地 `build` 目录已重新构建并通过 8/8 测试；如需生成包含最新页面与数据库格式的最新部署包，重新执行 `scripts\deploy.cmd` 即可。
 
-## 模块接入约定（成员2～成员7）
+## 模块接入约定
 
-- 页面通过 `TAS::MainWindow::registerModulePage(key, page)` 替换占位页；
+- 所有模块注册集中在 `SourceCode/App/TASModuleInstaller.cpp` 的 `installModulePages()` 中；已完成的模型、节点荷载、支座约束、结果页均在此注册，后续成员在该函数中补一行注册即可；
+- 模型模块的参考实现与接口见 `SourceCode/Model/`、`Documents/04_模型管理模块设计与使用说明.md`；
+- 荷载/约束模块的参考实现与接口见 `SourceCode/Load/`、`Documents/05_荷载与约束模块设计与使用说明.md`；
+- 页面仍可通过 `TAS::MainWindow::registerModulePage(key, page)` 替换占位页；
 - 模块键：`model`、`material`、`load`、`constraint`、`solver`、`result`；
 - 数据访问：`window->projectManager()`；修改 `mutableProject()` 后必须调用 `markModified()`；
-- 保留 `TASProject` v1 字段兼容性；新增字段请同步更新序列化、测试和设计说明书；
+- `TASProject` 当前格式版本为 v2（兼容读取 v1；仅默认工况时仍写 v1，多工况/自定义工况名写 v2）；新增字段请同步更新序列化、测试和设计说明书；
 - 求解器路径等使用 `SolverSettings`，不要硬编码个人电脑路径；
+- 结果模块的参考实现与接口见 `SourceCode/Result/`、`Documents/03_总体设计说明书.md` §6.4；
 - 详细接口和分工见 [总体设计说明书](Documents/03_总体设计说明书.md)。
 
 ## Git 协作
 
 - 远程仓库：`https://github.com/chuyu2356/Engineer-Software-Work.git`（默认分支 `main`）；
+- 当前状态：`main` 与 `develop` 已合并统一到同一集成提交（包含成员6 PR #1、成员2 PR #3、成员4荷载/约束模块及其文档）；后续请通过功能分支 + PR 合并，避免直接向 `main` 推送；
 - 分支约定：
   - `main`：稳定基线/正式交付；
   - `develop`：日常集成；
@@ -166,14 +254,14 @@ scripts\deploy.cmd
   - `bugfix/<缺陷编号>-<简述>`：缺陷修复；
 - 提交信息示例：`feat(model): ...`、`fix(solver): ...`、`test(result): ...`、`docs(req): ...`；
 - 构建产物、Qt 运行时、`dist/` 不提交；大文件使用 Releases/Git LFS 或按老师要求处理；
-- 当前待办：邀请团队成员为协作者、设置 `main` 分支保护。
+- 协作状态：团队成员协作者邀请与 `main` 分支保护已完成。
 
 ## 当前下一步
 
-1. 成员5确认 OpenRadioss 静态桁架输入/调用/结果解析接口；
-2. 成员2、4、5、6替换对应占位页面并实现业务功能；
-3. 成员1收集团队名单/分工，组织需求与设计评审，并完成协作者邀请；
-4. 团队完成标准算例冻结、≥15 个测试用例、评审、交叉测试、缺陷与 V1.0/V2.0 版本。
+1. 成员5确认 OpenRadioss 静态桁架输入/调用/结果解析接口，并与成员6的 `.tasres` 结果格式联调；
+2. 成员3接入材料/截面页面；成员7推进输入校验、日志规范、团队测试用例、缺陷管理和回归；
+3. 成员1推进代码/集成评审与文档同步；后续成员的修改请统一走分支/PR 流程；
+4. 团队冻结标准算例，完成 ≥15 个正式测试用例、评审、交叉测试、质量改进报告和 V1.0/V2.0 版本。
 
 ---
 

@@ -1,5 +1,7 @@
 set(TAS_APP_SOURCES
     main.cpp
+    TASModuleInstaller.h
+    TASModuleInstaller.cpp
 )
 
 if(TAS_ENABLE_FASTCAE)
@@ -19,6 +21,9 @@ target_include_directories(TASApp PRIVATE
 )
 
 target_link_libraries(TASApp PRIVATE
+    TASModel
+    TASLoad
+    TASResult
     TASGui
     TASCore
     Qt5::Widgets

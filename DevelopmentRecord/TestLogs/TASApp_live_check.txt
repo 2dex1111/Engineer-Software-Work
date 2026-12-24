@@ -1,0 +1,8 @@
+PID=7796
+HasExited=False
+Responding=True
+MainWindowTitle=TAS - 二维桁架结构受力分析软件 - 五节点双斜杆平面桁架
+MainWindowHandle=1706636
+WorkingSetMB=40.3
+CloseMainWindow=True
+ClosedCleanly=True

@@ -3,6 +3,7 @@
 #include "Common/TASProject.h"
 #include <QSet>
 #include <cmath>
+#include <optional>
 
 namespace TAS::ParameterValidation
 {
