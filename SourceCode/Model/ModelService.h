@@ -10,9 +10,6 @@
 
 namespace TAS
 {
-    /**
-     * @brief 模型几何诊断结果。只做节点/杆件层面的检查，不替代成员7的求解前统一校验。
-     */
     struct GeometryReport
     {
         int nodeCount = 0;
@@ -32,12 +29,6 @@ namespace TAS
         double height() const { return maxY - minY; }
     };
 
-    /**
-     * @brief 成员2：在 ProjectManager 上进行桁架几何数据的增删改和诊断。
-     *
-     * 所有成功修改都会清除已失效的节点/杆件结果，并调用 markModified(true)。
-     * 失败时不修改工程数据。E/A 的具体材料合法性属于成员3/成员7，本类只保证有限且允许导入时的 0 占位值。
-     */
     class ModelService
     {
     public:

@@ -122,7 +122,7 @@ namespace TAS
             }
             else
             {
-                // 几何导入不越权设置材料/截面；未匹配旧杆件时使用 0 占位，等待成员3设置。
+                // 导入只管几何，E、A 留给成员3；对不上旧杆的先置 0。
                 element.E = 0.0;
                 element.A = 0.0;
             }
@@ -130,7 +130,7 @@ namespace TAS
 
         project.nodes = geometry.nodes;
         project.elements = newElements;
-        // 替换整个几何后，原荷载、约束、结果引用的对象可能已不存在，统一清空避免悬空数据。
+        // 整个模型换了，旧荷载和约束可能还指着已经不存在的节点，一起清掉。
         project.loads.clear();
         project.boundaryConditions.clear();
         clearResults(project);
@@ -166,7 +166,7 @@ namespace TAS
         project.nodes[index] = updated;
         if (updated.id != originalId)
         {
-            // 节点改号时同步更新其他模块引用，避免产生悬空杆件/荷载/约束。
+            // 改号时把杆件、荷载、约束里对旧号的引用也改掉。
             for (Element& element : project.elements)
             {
                 if (element.node1 == originalId)
@@ -268,7 +268,6 @@ namespace TAS
         const int index = findElementIndex(project, id);
         if (index < 0)
             return fail(error, QStringLiteral("要删除的杆件 %1 不存在。").arg(id));
-        // 杆件没有其他模块的外键引用；结果可能在几何变更后失效，清空即可。
         project.elements.removeAt(index);
         clearResults(project);
         manager.markModified(true);

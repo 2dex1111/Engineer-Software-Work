@@ -18,12 +18,6 @@ class QWheelEvent;
 
 namespace TAS
 {
-    /**
-     * @brief 成员2：平面桁架二维视图。
-     *
-     * 使用模型原始坐标绘制，Y 轴向上；节点、杆件、编号均可显示。
-     * 支持适应窗口、滚轮/按钮缩放、点击选择节点或杆件。
-     */
     class TrussModelView : public QGraphicsView
     {
         Q_OBJECT

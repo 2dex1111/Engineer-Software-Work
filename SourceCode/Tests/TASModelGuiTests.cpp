@@ -49,12 +49,7 @@ namespace
         return std::fabs(first - second) <= tolerance * scale;
     }
 
-    /**
-     * @brief 测试中模拟 TASModuleInstaller 的注册动作。
-     *
-     * 应用实际通过 installModulePages() 注册；单元测试只链接 TASGui/TASModel，
-     * 因此直接调用同一公开接口验证页面与主窗口/ProjectManager 的集成。
-     */
+    // 测试没有链接 TASApp，这里自己把模型页注册到测试窗口，用的还是原来的公开接口。
     TAS::ModelManagerPage* installModelPage(TAS::MainWindow& window)
     {
         auto* page = new TAS::ModelManagerPage(window.projectManager());
@@ -412,7 +407,7 @@ void TASModelGuiTests::captureEvidence()
     window.resize(1440, 900);
     auto* page = installModelPage(window);
     QVERIFY(page != nullptr);
-    // 可选：由截图脚本把同一工程复制到较短路径，避免成员1状态栏在超长工作区路径下挤压。
+    // 可选：传一个短点的工程路径，省得底部状态栏在长路径下挤成一团。
     QString projectForCapture = QString::fromLocal8Bit(qgetenv("TAS_MODEL_EVIDENCE_PROJECT"));
     if (projectForCapture.isEmpty())
         projectForCapture = modelPath(QStringLiteral("truss_simple.tasproj"));
@@ -427,7 +422,7 @@ void TASModelGuiTests::captureEvidence()
 
     const auto save = [&](const QString& name) {
         const QString path = QDir(dir).filePath(name);
-        // 裁去底部成员1原有状态栏（长工程路径下文字挤压与本模块无关），聚焦模型页面证据。
+        // 下面那条全局状态栏不是这次要截的，裁掉它，只留模型页面。
         QPixmap image = window.grab();
         image = image.copy(0, 0, image.width(), image.height() - 24);
         const bool saved = !image.isNull() && image.save(path, "PNG");

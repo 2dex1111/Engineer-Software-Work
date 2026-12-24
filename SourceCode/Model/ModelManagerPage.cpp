@@ -506,7 +506,7 @@ namespace TAS
             QStringLiteral("杆件编号"), QStringLiteral("起始节点"), QStringLiteral("终止节点"),
             QStringLiteral("长度（模型单位）")
         });
-        // 不显示 E/A；材料与截面参数由成员3的页面维护。
+        // 模型页只显示几何，E、A 到材料页去改。
         m_elementTable->setAlternatingRowColors(true);
         m_elementTable->setSelectionBehavior(QAbstractItemView::SelectRows);
         m_elementTable->setSelectionMode(QAbstractItemView::SingleSelection);

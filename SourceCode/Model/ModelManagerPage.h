@@ -15,12 +15,6 @@ namespace TAS
     class ProjectManager;
     class TrussModelView;
 
-    /**
-     * @brief 成员2：模型管理页面（TAS 主界面“模型管理”模块）。
-     *
-     * 页面复用 ProjectManager 的统一工程数据，支持模型导入、节点/杆件表格、
-     * 二维显示、选择联动、手工增删改和几何连通性诊断。
-     */
     class ModelManagerPage : public QWidget
     {
         Q_OBJECT
@@ -31,7 +25,6 @@ namespace TAS
         QString lastMessage() const { return m_lastMessage; }
         bool lastOperationSucceeded() const { return m_lastOperationSucceeded; }
 
-        /** 非交互导入入口：供文件对话框、自动化测试和其他模块调用。 */
         bool importGeometry(const QString& filePath, QString* error = nullptr);
         bool addNode(const Node& node, QString* error = nullptr);
         bool updateNode(int originalId, const Node& updated, QString* error = nullptr);

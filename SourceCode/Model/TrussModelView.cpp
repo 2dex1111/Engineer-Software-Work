@@ -28,9 +28,7 @@ namespace TAS
         const QColor SelectedColor(QStringLiteral("#EA580C"));
         const QColor TextColor(QStringLiteral("#1E293B"));
 
-        /**
-         * @brief 杆件线图元。取消 Qt 对选中线图元自带的虚线外框，选中态由橙色粗线表达。
-         */
+        // Qt 默认会给选中的线再画一圈虚线，这里不要，选中只显示橙色粗线。
         class TrussLineItem : public QGraphicsLineItem
         {
         public:
@@ -44,9 +42,7 @@ namespace TAS
             }
         };
 
-        /**
-         * @brief 带白色圆角底板的标签。ItemIgnoresTransformations 保证缩放时字号、底板大小不变。
-         */
+        // 带白底的编号小标签，缩放时字和底板保持原来大小。
         class LabelTag : public QGraphicsItem
         {
         public:
@@ -197,7 +193,7 @@ namespace TAS
             m_nodeItems.insert(node.id, item);
 
             auto* label = new LabelTag(QStringLiteral("N%1").arg(node.id), TextColor, labelFont, item);
-            // 父项已忽略视图缩放，因此此偏移使用屏幕像素，标签位于圆点右上方。
+            // 父项不跟着缩放，这个偏移就按屏幕像素算，把编号放在圆点右上方。
             label->setPos(16.0, -15.0);
             m_labelItems.append(label);
         }
@@ -210,7 +206,7 @@ namespace TAS
             if (!(span > 0.0) || !std::isfinite(span))
                 span = 1.0;
             const double margin = span * 0.14;
-            // 场景采用屏幕坐标方向：场景 y = -模型 y。
+            // 场景的 y 向下，模型的 y 向上，这里取负。
             m_fitRect = QRectF(minX - margin, -maxY - margin,
                                width + 2.0 * margin, height + 2.0 * margin);
             m_scene->setSceneRect(m_fitRect);
