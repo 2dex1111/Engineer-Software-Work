@@ -24,6 +24,7 @@ target_link_libraries(TASApp PRIVATE
     TASSolver
     TASModel
     TASLoad
+    TASParameter
     TASResult
     TASGui
     TASCore

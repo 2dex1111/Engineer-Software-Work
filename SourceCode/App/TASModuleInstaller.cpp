@@ -6,6 +6,7 @@
 #include "Load/LoadPage.h"
 #include "MainWindow/TASMainWindow.h"
 #include "Model/ModelManagerPage.h"
+#include "Parameter/MaterialModule.h"
 #include "Result/ResultPage.h"
 #include "Solver/SolverPage.h"
 
@@ -21,6 +22,9 @@ namespace TAS
         // 成员2：工程模型管理。页面直接复用 MainWindow 的 ProjectManager。
         auto* modelPage = new ModelManagerPage(window->projectManager(), window);
         window->registerModulePage(QString::fromLatin1(ModuleKeys::Model), modelPage);
+
+        // 成员3：材料与截面。嵌入模式复用主窗口工程；公共数据模型暂无 nu 字段，界面会禁用泊松比。
+        installMaterialPage(*window);
 
         // 成员4：节点荷载与支座约束。
         auto* loadPage = new LoadPage(*window->projectManager());
