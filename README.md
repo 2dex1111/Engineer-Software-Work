@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1/2/4/5/6模块已合入并验证；成员7输入校验、错误与日志已通过 PR #7 接入求解页/服务；成员3材料/截面页已完成 B-04 接线，公共 `Element`/`TASProject` 已支持可选 `nu`，嵌入模式与独立编辑器均可编辑并保存泊松比**。成员1在 FastCAE 模式 Release 构建中复验 CTest **12/12**（`MaterialTests`、`MaterialIntegrationTests` 已纳入）及本机 OpenRadioss 真实求解；V1.0 正式测试、评审二与 V2.0 质量活动待推进。
+> 当前状态：**成员1～7模块已全部接入；V1.0 基线 `c943906` 已冻结为标签 `v1.0`**。V1.0 从空目录构建 108 步，CTest **12/12**，真实 OpenRadioss 两单位通过；正式测试 T01～T23、项目级评审二和发布说明已归档。仅发现 6 条低严重度 Qt 弃用警告（BUG-QUALITY-002），进入 V2.0 整改与 T24 回归；组间交叉测试待外部执行。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -150,6 +150,9 @@
 | [团队缺陷清单](Documents/Defects/缺陷清单.md) | 真实缺陷登记、状态定义和新增缺陷模板 |
 | [评审记录模板](Documents/Reviews/评审记录模板.md) / [测试报告模板](Documents/Tests/测试报告模板.md) / [质量改进报告模板](Documents/Quality/质量改进报告模板.md) | 评审二、V1.0/V2.0 测试与质量改进的待填写模板 |
 | [成员7求解质量集成评审记录](Documents/Reviews/REV-02_20261224_成员7求解质量集成评审.md) | PR #7代码与集成评审范围、检查项、发现、验证证据与“通过、同意合入”结论 |
+| [V1.0正式测试报告](Documents/Tests/TAS_V1.0_正式测试报告.md) | V1.0环境、108步构建、12/12测试、真实求解器与T01～T24执行结论 |
+| [V1.0项目级评审记录](Documents/Reviews/REV-02_20261224_TAS_V1.0项目级代码与集成评审.md) | 评审二全项目范围、检查项、BUG-QUALITY-002及V2整改要求 |
+| [V1.0发布说明](Version_V1.0/README.md) | V1.0标签、功能范围、验证基线和已知问题 |
 | [成员7工作记录](DevelopmentRecord/成员7_工作记录.md) | 成员7实现、测试、文档与后续交接 |
 | [成员1工作记录](DevelopmentRecord/成员1_工作记录.md) | 成员1任务记录、实现决策与集成同步记录 |
 | [成员6工作记录](DevelopmentRecord/成员6_工作记录.md) | 结果模块实现清单、设计决策与交接说明 |
