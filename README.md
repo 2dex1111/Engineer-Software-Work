@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**TAS V1.0（`c943906`/`v1.0`）与 V2.0（`f87f559`/`v2.0`）均已发布**。V1.0 完成 108 步构建、CTest 12/12、真实 OpenRadioss 两单位验证；V2.0 修复 BUG-QUALITY-002，将 6 条编译警告降为 **0**，CTest 12/12、真实求解 3/3、T24 回归通过。已登记缺陷 6/6 关闭；组间交叉测试与答辩交付包装待外部/团队完成。
+> 当前状态：**TAS V1.0（`c943906`/`v1.0`）与 V2.0（`f87f559`/`v2.0`）均已发布**。V1.0 完成 108 步构建、CTest 12/12、真实 OpenRadioss 两单位验证；V2.0 修复 BUG-QUALITY-002，将 6 条编译警告降为 **0**，CTest 12/12、真实求解 3/3、T24 回归通过。已登记缺陷 6/6 关闭。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -172,8 +172,6 @@
 | [成员2工作记录](DevelopmentRecord/成员2_工作记录.md) / [成员2功能测试记录](DevelopmentRecord/成员2_功能测试记录.md) | 成员2实现、真实测试、截图与自检改进证据 |
 | [成员3工作记录](DevelopmentRecord/成员3_工作记录.md) / [成员3参数边界值测试记录](Documents/Tests/成员3_参数边界值测试记录.md) | 成员3材料/截面编辑器的实现、测试与 B-04 正式接入主工程记录 |
 | [成员4工作记录](DevelopmentRecord/成员4_工作记录.md) / [成员4集成测试记录](Documents/Tests/成员4_荷载与约束模块集成测试记录.md) | 成员4提交内容整理与合并后 FastCAE 模式验证证据 |
-| [二维桁架课程设计_对话归纳与AI交接文档](Documents/References/二维桁架课程设计_对话归纳与AI交接文档.md) | 前期需求与讨论记录 |
-| [FastCAE_开发环境交接](Documents/References/FastCAE_开发环境交接.md) | FastCAE 构建环境、已验证能力与限制 |
 
 ## 目录结构
 
@@ -212,7 +210,6 @@ TrussAnalysisSystem/
 │   ├── 05_荷载与约束模块设计与使用说明.md
 │   ├── Images/            # 主界面、结果模块与求解页面截图
 │   ├── Tests/             # 成员2/4/5/6测试记录、成员7测试计划
-│   ├── References/
 │   ├── Reviews/
 │   └── Meetings/
 ├── DevelopmentRecord/     # 成员1/2/4/5/6/7工作记录与测试证据
@@ -392,8 +389,4 @@ scripts\deploy.cmd
 
 ## 当前下一步
 
-1. 评审并合并 V2.0 质量闭合分支，确认远程`main`与`v2.0`标签同步；
-2. 联系其他小组完成至少1次真实组间交叉测试并归档；
-3. 在目标FastCAE/MSVC构建环境对V2.0复跑12套测试；
-4. 准备答辩PPT、演示视频、每位成员个人总结和最终压缩包；
-5. 按任务书核对全部交付物并完成最终提交。
+1. 在目标 FastCAE/MSVC 构建环境对 V2.0 复跑 12 套测试。
