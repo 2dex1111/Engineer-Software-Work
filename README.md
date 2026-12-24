@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1/2/4/5/6模块已合入并验证；成员7输入校验、错误与日志已接入求解页/服务，结构化运行日志和真实 OpenRadioss 两单位算例已验证；成员3独立材料/截面编辑器已合入但尚未接入主界面**。FastCAE 模式历史回归 10/10；材料页集成、V1.0 正式测试、评审二与 V2.0 质量活动待推进。
+> 当前状态：**成员1/2/4/5/6模块已合入并验证；成员7输入校验、错误与日志已通过 PR #7 合入并接入求解页/服务；成员3独立材料/截面编辑器及 PR #8 主工程接入准备已合入，但主程序材料页尚未正式接线**。成员1在合并 PR #7/#8 后的 FastCAE 模式 Release 构建中复验 CTest 10/10；B-04 材料页接线、V1.0 正式测试、评审二与 V2.0 质量活动待推进。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -29,7 +29,7 @@
 | 数据结构、工程管理、主界面、FastCAE 集成 | 成员1 | 已完成初版 | `.tasproj` 工程读写、主界面、概览页、模块注册接口、FastCAE `FITKApplication` 接入 |
 | 结果展示与数据管理 | 成员6 | 已完成并合入 | `SourceCode/Result`（TASResult 库）：结果统计/校验、变形图、位移与轴力表、CSV/`.tasres` 导入导出 |
 | 模型管理 | 成员2 | 已完成并通过 PR #3 合入 | `SourceCode/Model`（TASModel 库）：CSV/Gmsh 几何导入、节点/杆件编号二维显示、信息表与画布联动、几何增删改和拓扑诊断 |
-| 材料与截面 | 成员3 | 独立编辑器已完成并通过 PR #4 合入；主界面待接入 | `SourceCode/Parameter` + `TASMember3` 独立编辑器：E/A、可选泊松比、节点坐标编辑；`TASApp` 中材料页仍为占位页 |
+| 材料与截面 | 成员3 | 独立编辑器 PR #4 + 主工程接入准备 PR #8 已合入；主程序接线待完成 | `SourceCode/Parameter` + `TASMember3`：E/A、可选泊松比、节点坐标编辑；PR #8 提供 `MaterialModule.h`、嵌入模式 `MaterialPage(ProjectManager&)`、`MaterialIntegrationTests`；`TASApp` 中材料页仍为占位页 |
 | 节点荷载/支座约束 | 成员4 | 已完成并合入 | `SourceCode/Load`（TASLoad 库）：多工况荷载、Fx/Fy 与极坐标输入、支座约束、刚体约束检查；`TASProject` 数据格式升级到 v2 并兼容 v1 |
 | OpenRadioss 求解适配 | 成员5 | 已完成并通过 PR #6 合入 | `SourceCode/Solver`（TASSolver 库）：OpenRadioss 输入生成、Starter/Engine 调用、`.sty` 位移解析、杆件轴力计算、`.tasres` 回填、求解页面；真实算例最大相对误差约 0.012% |
 | 输入校验、错误日志与质量基础 | 成员7 | 已接入求解页/服务 | `SourceCode/Quality`（TASQuality）：结构化输入校验、连通分量刚度矩阵秩检查、统一错误转换、JSON Lines 日志；统一入口为 `SolverInputValidator::validateAll()`，每次运行写 `tas-YYYYMMDD.log`；另有 T01～T24 计划与缺陷/评审/报告模板 |
@@ -70,14 +70,20 @@
 
 > 成员2的模块级记录不替代团队正式评审、组间交叉测试和总体质量报告；成员1已在合并后的 FastCAE 模式 Release 构建中复验全部 10/10 测试套件。
 
-### 成员3已交付内容（材料与截面，独立编辑器，2026-12-24 通过 PR #4 合入）
+### 成员3已交付内容（材料与截面，PR #4 独立编辑器 + PR #8 主工程接入准备）
 
 - `SourceCode/Parameter` + `SourceCode/Tests/MaterialTests.cpp`：
   - 独立程序 `TASMember3` 可打开 `.tasproj`，编辑杆件 E/A、可选泊松比 `nu` 和节点坐标；
   - `ParameterDocument` 独立读写工程并保留原工程版本、荷载工况、约束、求解设置及未知字段；
   - 成员3记录包含 39 项业务用例；成员1用独立工程验证构建成功，`MaterialTests` 41 passed、0 failed（含框架计数），独立工程 CTest 1/1 通过；
   - 文档与证据：[成员3工作记录](DevelopmentRecord/成员3_工作记录.md)、[成员3参数边界值测试记录](Documents/Tests/成员3_参数边界值测试记录.md)、`Documents/Images/M3_*.png`。
-- **集成边界**：PR #4 为避免与共享主干冲突，选择了独立构建；`TASApp` 的材料页目前仍是占位页，公共 `Element`/`TASProject` 尚未加入 `nu` 字段，主程序另存时可能丢失该扩展字段。后续材料集成需将其库、页面注册和测试并入主工程。
+- PR #8 接入准备（已合入 `develop` 并进入 `main`）：
+  - `MaterialModule.h` 提供 `TAS::installMaterialPage(MainWindow&)`；
+  - `MaterialPage` 新增嵌入模式 `MaterialPage(ProjectManager&, QWidget*)`，直接复用主窗口工程；
+  - 嵌入模式在公共 `Element` 尚无 `nu` 时禁用泊松比输入并显示提示；
+  - 新增 `MaterialIntegrationTests`（成员3记录 6 项用例，外部 CMake 接入后 FastCAE 12 组 CTest 通过；包含验证材料卡 E/A 的求解输入测试）；
+  - 工作记录中给出了组长接线步骤：根 `CMakeLists` 增加 `Parameter` 子目录、`TASApp` 链接 `TASParameter`、`TASModuleInstaller` 调用 `installMaterialPage`。
+- **当前集成边界**：正式公共入口仍未改动，`TASApp` 的材料页仍是占位页；公共 `Element`/`TASProject` 尚未加入 `nu` 字段；成员3的 `MaterialTests`/`MaterialIntegrationTests` 尚未进入主工程 CTest。后续需完成 B-04 接线并统一 `nu` 的公共读写。
 
 
 ### 成员4已交付内容（节点荷载与支座约束，2026-12-23 合入）
@@ -94,7 +100,7 @@
 
 > 成员4的代码最初由 10 个提交直接推送到 `main`（未走 PR）；成员1已将成员2的 PR #3 与这些提交合并，使 `main`/`develop` 统一，并补齐注册与文档。
 
-### 成员7已交付内容（输入校验、日志与求解集成）
+### 成员7已交付内容（输入校验、日志与求解集成，PR #7 已合入）
 
 - `SourceCode/Quality`（静态库 `TASQuality`，只依赖 TASCore/Qt Core）：
   - `InputValidator`：检查单位、空模型、节点/杆件 ID、坐标、引用、长度、`E/A`、当前/非当前工况、荷载、支座、OpenRadioss/OpenCourant、自动探测配置、分析方式/线程/超时/阻尼与可选路径；输出带问题码、对象、字段、用户建议的结构化 `ValidationIssue`；
@@ -135,9 +141,9 @@
 
 | 文档 | 说明 |
 |---|---|
-| [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.6） |
-| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.9） |
-| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.9） |
+| [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.7） |
+| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.11） |
+| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.10） |
 | [输入校验与日志基础设计](Documents/06_输入校验与日志基础设计.md) | 成员7问题码、统一校验规则、连通分量刚度矩阵秩检查、错误与 JSON Lines 日志契约 |
 | [团队测试计划与用例清单](Documents/Tests/团队测试计划与用例清单.md) | T01～T24 正式用例计划、已有模块证据与待执行边界 |
 | [团队缺陷清单](Documents/Defects/缺陷清单.md) | 真实缺陷登记、状态定义和新增缺陷模板 |
@@ -269,7 +275,7 @@ $env:PATH = 'C:\Qt\Qt5.14.2\5.14.2\msvc2017_64\bin;' + $env:PATH
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-当前最新验证状态（2026-12-24，成员5 PR #6 合并并完成 FastCAE 模式 Release 构建）：
+当前最新验证状态（2026-12-24，合并成员3 PR #8、成员7 PR #7 后的 FastCAE 模式 Release 构建）：
 
 ```text
 TASCoreTests      Passed
@@ -292,10 +298,10 @@ TASQualityTests   Passed
 - `TASLoadMathTests`：独立 C++ 数学检查（极坐标换算、合法性、刚体约束）；
 - `TASLoadTests`：8 个 QTest 方法，覆盖荷载/工况/支座增删改、约束检查、v1/v2 持久化迁移与非法工况元数据；
 - `TASLoadGuiTests`：1 个 GUI 测试方法，覆盖 LoadPage/BoundaryPage 操作与状态刷新；
-- `TASSolverTests`：成员5记录默认 16 passed、2 skipped；成员1用本机 OpenRadioss 实跑 `realSolverIfAvailable` 后，m-N-Pa 与 mm-N-MPa 两套算例均通过；
-- `TASQualityTests`：19 个功能测试方法（QTest 统计 21 passed），成员1在 FastCAE/MSVC 环境复验通过；
-- 成员3的 `MaterialTests` 为独立工程测试（不属于主工程 10 个 CTest 套件）：独立工程 CTest 1/1、QTest 41 passed；其编辑器和测试尚未并入主工程构建；
-- 以上 10/10 为成员1在合并成员2/4/5/7后、FastCAE 模式 Release 构建中的实际执行结果。成员2/4/6/7的模块级记录与成员5的纯 Qt 记录见对应文档。
+- `TASSolverTests`：成员7集成记录默认 17 passed、2 skipped；成员1在合并 PR #7/#8 后也用本机 OpenRadioss 实跑 `realSolverIfAvailable`，**3 passed、0 failed**（含 init/cleanup），m-N-Pa 与 mm-N-MPa 两套算例均通过并写出 `SOLVER_RUN_OK` 结构化日志；
+- `TASQualityTests`：21 个功能测试方法（QTest 统计 23 passed），成员1在合并 PR #7 后的 FastCAE/MSVC 环境复验通过；
+- 成员3的 `MaterialTests`/`MaterialIntegrationTests` 尚未进入主工程 10 个 CTest 套件：独立工程 `MaterialTests` 39 项业务用例、`MaterialIntegrationTests` 6 项业务用例；成员3在外部 CMake 接入的 FastCAE 副本中记录 12/12 组测试通过；
+- 以上 10/10 为成员1在合并 PR #7/#8 后、FastCAE 模式 Release 构建中的实际执行结果；成员2/4/6/7的模块级记录与成员5的纯 Qt 记录见对应文档。
 
 ### 成员7基础库验证（历史记录：2026-12-23，纯 Qt Release）
 
@@ -360,7 +366,7 @@ scripts\deploy.cmd
 ## Git 协作
 
 - 远程仓库：`https://github.com/chuyu2356/Engineer-Software-Work.git`（默认分支 `main`）；
-- 当前状态：`main@5014ff8` 包含成员6 PR #1、成员2 PR #3、成员3 PR #4、成员7 PR #5、成员5 PR #6及头文件修复 `f938c39`；成员7求解集成 PR #7待评审合入；
+- 当前状态：`main` 与 `develop` 已统一，包含成员6 PR #1、成员2 PR #3、成员3 PR #4/#8、成员7 PR #5/#7、成员5 PR #6、头文件修复 `f938c39` 与成员3接入准备；成员3正式页面接线（B-04）仍待成员1完成；
 - 分支约定：
   - `main`：稳定基线/正式交付；
   - `develop`：日常集成；
@@ -372,8 +378,8 @@ scripts\deploy.cmd
 
 ## 当前下一步
 
-1. 完成成员7 PR #7代码审查并合入；
-2. 成员3材料/截面编辑器接入主工程：`TASParameter`、公共 `nu`、页面注册、主工程测试与文档；
+1. 完成成员3 B-04 材料页正式接线：根 CMake 加入 `Parameter`，`TASApp` 链接 `TASParameter`，`TASModuleInstaller` 调用 `installMaterialPage`，并验证主工程 CTest；
+2. 后续决定并实现公共 `Element`/`TASProject` 的 `nu` 读写与旧工程兼容，再把材料页泊松比输入接通；
 3. 成员7在 V1.0 构建冻结后执行 T01～T24 待办项，完成评审二、缺陷回归、交叉测试和质量改进报告的真实记录；
 4. 成员1推进代码/集成评审与文档同步；后续成员继续走分支/PR；
 5. 团队冻结标准算例，填写模板并形成 V1.0/V2.0 版本。
