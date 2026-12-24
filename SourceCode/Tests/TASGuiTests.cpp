@@ -1,4 +1,5 @@
 #include <QtTest>
+#include <QCoreApplication>
 #include <QFile>
 #include <QLabel>
 #include <QLineEdit>
@@ -124,9 +125,27 @@ void TASGuiTests::saveProjectUpdatesState()
 void TASGuiTests::replaceModulePage()
 {
     TAS::MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+
+    auto* overview = window.modulePage(TAS::ModuleKeys::Overview);
+    QVERIFY(overview != nullptr);
+    QVERIFY(overview->isVisible());
+
     auto* replacement = new QWidget();
     QVERIFY(window.registerModulePage(TAS::ModuleKeys::Model, replacement));
     QCOMPARE(window.modulePage(TAS::ModuleKeys::Model), replacement);
+    QVERIFY(overview->isVisible());
+    QVERIFY(!replacement->isVisible());
+
+    window.showModulePage(TAS::ModuleKeys::Model);
+    QCoreApplication::processEvents();
+    QVERIFY(replacement->isVisible());
+
+    auto* activeReplacement = new QWidget();
+    QVERIFY(window.registerModulePage(TAS::ModuleKeys::Model, activeReplacement));
+    QCOMPARE(window.modulePage(TAS::ModuleKeys::Model), activeReplacement);
+    QVERIFY(activeReplacement->isVisible());
 
     QWidget unusedPage;
     QVERIFY(!window.registerModulePage(QStringLiteral("unknown-key"), &unusedPage));

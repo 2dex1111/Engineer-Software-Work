@@ -289,13 +289,14 @@ namespace TAS
         if (oldPage == page)
             return true;
 
+        const bool wasCurrent = m_pageStack->currentWidget() == oldPage;
         m_pageStack->removeWidget(oldPage);
         oldPage->deleteLater();
 
         m_modulePages.insert(key, page);
         m_pageStack->addWidget(page);
-        page->setParent(m_pageStack);
-        page->show();
+        if (wasCurrent)
+            m_pageStack->setCurrentWidget(page);
         return true;
     }
 
