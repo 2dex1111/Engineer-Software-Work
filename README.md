@@ -147,8 +147,8 @@
 | 文档 | 说明 |
 |---|---|
 | [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.9） |
-| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.13） |
-| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASParameter/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.12） |
+| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.15） |
+| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASParameter/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.13） |
 | [输入校验与日志基础设计](Documents/06_输入校验与日志基础设计.md) | 成员7问题码、统一校验规则、连通分量刚度矩阵秩检查、错误与 JSON Lines 日志契约 |
 | [团队测试计划与用例清单](Documents/Tests/团队测试计划与用例清单.md) | T01～T24 正式用例计划、已有模块证据与待执行边界 |
 | [团队缺陷清单](Documents/Defects/缺陷清单.md) | 真实缺陷登记、状态定义和新增缺陷模板 |
