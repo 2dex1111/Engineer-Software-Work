@@ -2,8 +2,6 @@
 
 #include <QStringList>
 
-#include <QStringList>
-
 namespace
 {
     QString severityLabel(TAS::IssueSeverity severity)
