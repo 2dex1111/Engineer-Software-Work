@@ -318,7 +318,7 @@ namespace TAS
             return fail(error, errorCode, QStringLiteral("GMSH_SYNTAX_ERROR"),
                         QStringLiteral("$MeshFormat 段没有格式信息。"));
         const QStringList format = formatLines.first().text.split(QRegularExpression(QStringLiteral("\\s+")),
-                                                                   QString::SkipEmptyParts);
+                                                                   Qt::SkipEmptyParts);
         if (format.size() < 3)
             return fail(error, errorCode, QStringLiteral("GMSH_SYNTAX_ERROR"),
                         QStringLiteral("Gmsh 第 %1 行：$MeshFormat 数据不足 3 列。").arg(formatLines.first().number));
@@ -364,7 +364,7 @@ namespace TAS
         {
             const NumberedLine& record = nonEmpty.at(index);
             const QStringList parts = record.text.split(QRegularExpression(QStringLiteral("\\s+")),
-                                                        QString::SkipEmptyParts);
+                                                        Qt::SkipEmptyParts);
             int id = 0;
             double x = 0.0;
             double y = 0.0;
@@ -409,7 +409,7 @@ namespace TAS
         {
             const NumberedLine& record = nonEmpty.at(index);
             const QStringList parts = record.text.split(QRegularExpression(QStringLiteral("\\s+")),
-                                                        QString::SkipEmptyParts);
+                                                        Qt::SkipEmptyParts);
             QVector<int> values;
             values.reserve(parts.size());
             for (const QString& part : parts)
