@@ -201,6 +201,7 @@ void TASSolverTests::generatesMultipleMaterialGroups()
     TAS::TASProject project = makeSampleProject();
     project.elements[2].E = 7.0e10;
     project.elements[2].A = 0.002;
+    project.elements[2].nu = 0.25;
     QString deck;
     QString error;
     QVERIFY2(TAS::OpenRadiossDeck::generateStarter(project, &deck, &error), qPrintable(error));
@@ -210,6 +211,7 @@ void TASSolverTests::generatesMultipleMaterialGroups()
     QVERIFY(deck.contains(QStringLiteral("/TRUSS/2")));
     QVERIFY(deck.contains(QStringLiteral(" 7.0000000000000E+10")));
     QVERIFY(deck.contains(QStringLiteral(" 2.0000000000000E-03")));
+    QVERIFY(deck.contains(QStringLiteral(" 7.0000000000000E+10 2.5000000000000E-01")));
 }
 
 void TASSolverTests::generatesEngineDecks()

@@ -2,7 +2,7 @@
 
 > **Truss Analysis System**
 > 工程软件工程与质量课程设计项目仓库
-> 当前状态：**成员1/2/4/5/6模块已合入并验证；成员7输入校验、错误与日志已通过 PR #7 接入求解页/服务；成员3材料/截面页已完成 B-04 正式接线并接入 `TASApp`**。成员1在 FastCAE 模式 Release 构建中复验 CTest **12/12**（新增 `MaterialTests`、`MaterialIntegrationTests`）；公共 `nu` 兼容、V1.0 正式测试、评审二与 V2.0 质量活动待推进。
+> 当前状态：**成员1/2/4/5/6模块已合入并验证；成员7输入校验、错误与日志已通过 PR #7 接入求解页/服务；成员3材料/截面页已完成 B-04 接线，公共 `Element`/`TASProject` 已支持可选 `nu`，嵌入模式与独立编辑器均可编辑并保存泊松比**。成员1在 FastCAE 模式 Release 构建中复验 CTest **12/12**（`MaterialTests`、`MaterialIntegrationTests` 已纳入）及本机 OpenRadioss 真实求解；V1.0 正式测试、评审二与 V2.0 质量活动待推进。
 
 ![TAS 主界面](Documents/Images/TAS_MainWindow.png)
 
@@ -29,7 +29,7 @@
 | 数据结构、工程管理、主界面、FastCAE 集成 | 成员1 | 已完成初版 | `.tasproj` 工程读写、主界面、概览页、模块注册接口、FastCAE `FITKApplication` 接入 |
 | 结果展示与数据管理 | 成员6 | 已完成并合入 | `SourceCode/Result`（TASResult 库）：结果统计/校验、变形图、位移与轴力表、CSV/`.tasres` 导入导出 |
 | 模型管理 | 成员2 | 已完成并通过 PR #3 合入 | `SourceCode/Model`（TASModel 库）：CSV/Gmsh 几何导入、节点/杆件编号二维显示、信息表与画布联动、几何增删改和拓扑诊断 |
-| 材料与截面 | 成员3 | 已完成 B-04 正式接线并接入 `TASApp` | `SourceCode/Parameter`（`TASParameter`）：E/A、节点坐标编辑，嵌入模式复用主窗口工程；`TASApp` 已注册材料页；`MaterialTests`/`MaterialIntegrationTests` 已进入主工程 CTest；嵌入模式泊松比输入暂禁用，待公共 `nu` 兼容 |
+| 材料与截面 | 成员3 | 已完成 B-04 接线并支持可选 `nu` | `SourceCode/Parameter`（`TASParameter`）：E/A、节点坐标、可选泊松比编辑，嵌入模式复用主窗口工程；公共 `Element`/`TASProject` 读写 `nu`，旧工程无该字段时保持未设置；`TASApp` 已注册材料页；`MaterialTests`/`MaterialIntegrationTests` 已进入主工程 CTest |
 | 节点荷载/支座约束 | 成员4 | 已完成并合入 | `SourceCode/Load`（TASLoad 库）：多工况荷载、Fx/Fy 与极坐标输入、支座约束、刚体约束检查；`TASProject` 数据格式升级到 v2 并兼容 v1 |
 | OpenRadioss 求解适配 | 成员5 | 已完成并通过 PR #6 合入 | `SourceCode/Solver`（TASSolver 库）：OpenRadioss 输入生成、Starter/Engine 调用、`.sty` 位移解析、杆件轴力计算、`.tasres` 回填、求解页面；真实算例最大相对误差约 0.012% |
 | 输入校验、错误日志与质量基础 | 成员7 | 已接入求解页/服务 | `SourceCode/Quality`（TASQuality）：结构化输入校验、连通分量刚度矩阵秩检查、统一错误转换、JSON Lines 日志；统一入口为 `SolverInputValidator::validateAll()`，每次运行写 `tas-YYYYMMDD.log`；另有 T01～T24 计划与缺陷/评审/报告模板 |
@@ -81,9 +81,10 @@
   - `MaterialModule.h` 提供 `TAS::installMaterialPage(MainWindow&)`；
   - `MaterialPage` 新增嵌入模式 `MaterialPage(ProjectManager&, QWidget*)`，直接复用主窗口工程；
   - 成员1完成 B-04：根 `SourceCode/CMakeLists.txt` 加入 `add_subdirectory(Parameter)`，`TASApp` 链接 `TASParameter`，`TASModuleInstaller::installModulePages()` 调用 `installMaterialPage(*window)`；
-  - `MaterialTests`（39 项业务用例）与 `MaterialIntegrationTests`（6 项业务用例，包含验证材料卡 E/A 的求解输入测试）已进入主工程 CTest；
-  - 嵌入模式在公共 `Element` 尚无 `nu` 时禁用泊松比输入并显示提示；独立编辑器仍保留 `nu` 扩展编辑。
-- **当前集成边界**：材料页已接入 `TASApp`，主工程 CTest 达到 **12/12**；公共 `Element`/`TASProject` 尚未加入 `nu` 字段，嵌入模式泊松比输入仍禁用；独立编辑器生成的 `nu` 在主程序另存时可能丢失。
+  - `MaterialTests`（39 项业务用例）与 `MaterialIntegrationTests`（6 项业务用例，包含嵌入模式泊松比编辑/清空和求解输入 E/A/ν 验证）已进入主工程 CTest；
+  - 公共 `Element` 通过 `std::optional<double> nu` 保存可选泊松比；`TASProject` 缺省时不写 `nu`，显式 0 会保留，旧工程无 `nu` 时可正常读取；嵌入模式与独立编辑器均可编辑/清空泊松比；
+  - 求解器 `/MAT/LAW1` 使用 `nu`（缺省值 0.3 保持旧工程与标准算例兼容），材料分组按 `(E, nu)` 进行。
+- **当前集成边界**：成员3范围已全部接入主工程，主工程 CTest **12/12**；旧工程兼容通过 `nu` 缺省/显式 0/无效值测试；后续进入 V1.0 正式测试与评审。
 
 
 ### 成员4已交付内容（节点荷载与支座约束，2026-12-23 合入）
@@ -141,9 +142,9 @@
 
 | 文档 | 说明 |
 |---|---|
-| [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.8） |
-| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.12） |
-| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASParameter/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.11） |
+| [需求分析](Documents/01_需求分析.md) | 范围、功能/非功能需求、数据接口、质量和验收标准（v0.9） |
+| [待办流程清单](Documents/02_待办流程清单.md) | 当前进展、团队待办、工作阶段、评审/测试/交付与 Git 流程（v0.13） |
+| [总体设计说明书](Documents/03_总体设计说明书.md) | 架构、TASCore/TASGui/TASModel/TASParameter/TASLoad/TASSolver/TASResult/TASQuality/TASApp 设计、工程文件 v2、`.tasres` 与成员7校验日志接口（v0.12） |
 | [输入校验与日志基础设计](Documents/06_输入校验与日志基础设计.md) | 成员7问题码、统一校验规则、连通分量刚度矩阵秩检查、错误与 JSON Lines 日志契约 |
 | [团队测试计划与用例清单](Documents/Tests/团队测试计划与用例清单.md) | T01～T24 正式用例计划、已有模块证据与待执行边界 |
 | [团队缺陷清单](Documents/Defects/缺陷清单.md) | 真实缺陷登记、状态定义和新增缺陷模板 |
@@ -294,7 +295,7 @@ TASQualityTests           Passed
 ```
 
 - `MaterialTests`：成员3材料/截面独立用例，39 项业务用例通过（QTest 41 passed）；已纳入主工程 CTest；
-- `MaterialIntegrationTests`：6 项业务用例通过（QTest 8 passed），覆盖共享工程编辑、外部刷新、泊松比禁用、非法批改、工程切换和求解输入 E/A 验证；
+- `MaterialIntegrationTests`：6 项业务用例通过（QTest 8 passed），覆盖共享工程编辑、外部刷新、泊松比编辑与清空、非法批改、工程切换和求解输入 E/A/ν 验证；
 - `TASCoreTests`：9 个测试方法（QTest 统计 11 passed）；
 - `TASGuiTests`：4 个测试方法（QTest 统计 6 passed）；本次增加页面切换可见性回归断言；
 - `TASResultTests`：QTest 统计 20 passed、0 failed、1 skipped；跳过项为仅在设置 `TAS_SHOT_DIR` 时运行的文档截图用例；成员6的测试记录另含 1 项应用集成冒烟与 V-001 理论解校核；
@@ -302,9 +303,9 @@ TASQualityTests           Passed
 - `TASLoadMathTests`：独立 C++ 数学检查（极坐标换算、合法性、刚体约束）；
 - `TASLoadTests`：8 个 QTest 方法，覆盖荷载/工况/支座增删改、约束检查、v1/v2 持久化迁移与非法工况元数据；
 - `TASLoadGuiTests`：1 个 GUI 测试方法，覆盖 LoadPage/BoundaryPage 操作与状态刷新；
-- `TASSolverTests`：成员7集成记录默认 17 passed、2 skipped；成员1在合并 PR #7/#8 后也用本机 OpenRadioss 实跑 `realSolverIfAvailable`，**3 passed、0 failed**（含 init/cleanup），m-N-Pa 与 mm-N-MPa 两套算例均通过并写出 `SOLVER_RUN_OK` 结构化日志；
+- `TASSolverTests`：成员7集成记录默认 17 passed、2 skipped；公共 `nu` 接入后 `/MAT/LAW1` 按 `(E,nu)` 分组、缺省 0.3 兼容旧工程；成员1用本机 OpenRadioss 实跑 `realSolverIfAvailable`，**3 passed、0 failed**（含 init/cleanup），m-N-Pa 与 mm-N-MPa 两套算例均通过并写出 `SOLVER_RUN_OK` 结构化日志；
 - `TASQualityTests`：21 个功能测试方法（QTest 统计 23 passed），成员1在合并 PR #7 后的 FastCAE/MSVC 环境复验通过；
-- 以上 12/12 为成员1在完成 B-04 接线后、FastCAE 模式 Release 构建中的实际执行结果；成员2/4/6/7的模块级记录与成员5的纯 Qt 记录见对应文档。
+- 以上 12/12 为成员1在完成 B-04 接线与公共 `nu` 支持后、FastCAE 模式 Release 构建中的实际执行结果；成员2/4/6/7的模块级记录与成员5的纯 Qt 记录见对应文档。
 
 ### 成员7基础库验证（历史记录：2026-12-23，纯 Qt Release）
 
@@ -369,7 +370,7 @@ scripts\deploy.cmd
 ## Git 协作
 
 - 远程仓库：`https://github.com/chuyu2356/Engineer-Software-Work.git`（默认分支 `main`）；
-- 当前状态：`main` 与 `develop` 已统一，包含成员6 PR #1、成员2 PR #3、成员3 PR #4/#8、成员7 PR #5/#7、成员5 PR #6、头文件修复 `f938c39` 及成员3 B-04 正式接线；
+- 当前状态：`main` 与 `develop` 已统一，包含成员6 PR #1、成员2 PR #3、成员3 PR #4/#8、成员7 PR #5/#7、成员5 PR #6、头文件修复 `f938c39`、成员3 B-04 正式接线及公共 `nu` 兼容；
 - 分支约定：
   - `main`：稳定基线/正式交付；
   - `develop`：日常集成；
@@ -381,7 +382,7 @@ scripts\deploy.cmd
 
 ## 当前下一步
 
-1. 决定并实现公共 `Element`/`TASProject` 的 `nu` 读写与旧工程兼容，再接通嵌入模式材料页的泊松比输入；
-2. 成员7在 V1.0 构建冻结后执行 T01～T24 待办项，完成评审二、缺陷回归、交叉测试和质量改进报告的真实记录；
-3. 成员1推进代码/集成评审与文档同步；后续成员继续走分支/PR；
-4. 团队冻结标准算例，填写模板并形成 V1.0/V2.0 版本。
+1. 成员7在 V1.0 构建冻结后执行 T01～T24 待办项，完成评审二、缺陷回归、交叉测试和质量改进报告的真实记录；
+2. 成员1推进代码/集成评审与文档同步；后续成员继续走分支/PR；
+3. 团队冻结标准算例，填写模板并形成 V1.0/V2.0 版本；
+4. 进行 V1.0/V2.0 正式版本、交叉测试与交付材料准备。

@@ -135,6 +135,8 @@ namespace TAS
                 result.errors.append(QStringLiteral("杆件 %1 的弹性模量 E 必须为正有限数。").arg(element.id));
             if (!std::isfinite(element.A) || element.A <= 0.0)
                 result.errors.append(QStringLiteral("杆件 %1 的截面面积 A 必须为正有限数。").arg(element.id));
+            if (element.nu && (!std::isfinite(*element.nu) || *element.nu <= -1.0 || *element.nu >= 0.5))
+                result.errors.append(QStringLiteral("杆件 %1 的泊松比 ν 必须满足 -1 < ν < 0.5。").arg(element.id));
             if (element.node1 == element.node2)
                 result.errors.append(QStringLiteral("杆件 %1 的两个节点相同。").arg(element.id));
             if (!nodeMap.contains(element.node1) || !nodeMap.contains(element.node2))

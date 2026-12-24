@@ -10,8 +10,17 @@ namespace TAS
     {
     public:
         ProjectManager* manager() { return &m_manager; }
-        std::optional<double> poisson(int row) const { return m_poisson.at(row); }
-        void setPoisson(int row, std::optional<double> value) { m_poisson[row] = value; }
+        std::optional<double> poisson(int row) const
+        {
+            const auto& elements = m_manager.project().elements;
+            return row >= 0 && row < elements.size() ? elements.at(row).nu : std::nullopt;
+        }
+        void setPoisson(int row, std::optional<double> value)
+        {
+            auto& elements = m_manager.mutableProject().elements;
+            if (row >= 0 && row < elements.size())
+                elements[row].nu = value;
+        }
 
         bool fromJson(const QJsonObject& root, QString* error = nullptr);
         QJsonObject toJson() const;
@@ -21,6 +30,5 @@ namespace TAS
     private:
         ProjectManager m_manager;
         QJsonObject m_source;
-        QVector<std::optional<double>> m_poisson;
     };
 }

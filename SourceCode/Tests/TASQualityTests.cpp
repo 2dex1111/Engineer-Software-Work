@@ -140,15 +140,22 @@ void TASQualityTests::invalidMaterialSectionIsReported()
     project.elements[0].E = 0.0;
     project.elements[1].A = -0.1;
     project.elements[2].E = std::numeric_limits<double>::infinity();
+    project.elements[0].nu = 0.5;
+    project.elements[1].nu = -1.0;
     const auto issues = TAS::InputValidator::validate(project);
     int count = 0;
+    int nuCount = 0;
     for (const auto& issue : issues)
     {
         if (issue.code == QStringLiteral("MATERIAL_INVALID_EA") &&
             issue.category == TAS::IssueCategory::MaterialSection)
             ++count;
+        if (issue.code == QStringLiteral("MATERIAL_INVALID_NU") &&
+            issue.category == TAS::IssueCategory::MaterialSection)
+            ++nuCount;
     }
     QCOMPARE(count, 3);
+    QCOMPARE(nuCount, 2);
 }
 
 void TASQualityTests::invalidLoadsAndInactiveCasesAreReported()

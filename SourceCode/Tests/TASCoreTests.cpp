@@ -98,7 +98,8 @@ void TASCoreTests::defaults()
 
 void TASCoreTests::roundTrip()
 {
-    const TAS::TASProject source = makeSampleProject();
+    TAS::TASProject source = makeSampleProject();
+    source.elements[0].nu = 0.3;
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -144,6 +145,9 @@ void TASCoreTests::roundTrip()
         QCOMPARE(loaded.elements[index].node2, source.elements[index].node2);
         QVERIFY(fuzzyEqual(loaded.elements[index].E, source.elements[index].E));
         QVERIFY(fuzzyEqual(loaded.elements[index].A, source.elements[index].A));
+        QCOMPARE(loaded.elements[index].nu.has_value(), source.elements[index].nu.has_value());
+        if (source.elements[index].nu)
+            QVERIFY(fuzzyEqual(*loaded.elements[index].nu, *source.elements[index].nu));
     }
 
     QCOMPARE(loaded.loads.size(), source.loads.size());

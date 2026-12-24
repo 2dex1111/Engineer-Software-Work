@@ -22,19 +22,8 @@ namespace TAS
         TASProject loaded;
         if (!TASProject::fromJson(root, loaded, error)) return false;
 
-        // 公共 Element 不包含 nu。按原文件的杆件行保存，缺省和 0 分开处理。
-        const auto elements = root["elements"].toArray();
-        QVector<std::optional<double>> ratios(elements.size());
-        for (int i = 0; i < elements.size(); ++i)
-        {
-            const auto nu = elements[i].toObject().value("nu");
-            if (nu.isUndefined()) continue;
-            if (!nu.isDouble() || !std::isfinite(nu.toDouble()))
-                return fail(error, QString("elements[%1].nu 必须是有限数。").arg(i));
-            ratios[i] = nu.toDouble();
-        }
+        // 公共 Element 已包含可选 nu；TASProject::fromJson 负责类型校验并保留缺省/显式 0 的差别。
         m_source = root;
-        m_poisson = ratios;
         m_manager.mutableProject() = loaded;
         m_manager.markModified(false);
         return true;
@@ -62,7 +51,7 @@ namespace TAS
             const auto& e = project.elements.at(i);
             item["E"] = e.E;
             item["A"] = e.A;
-            if (m_poisson.at(i)) item["nu"] = *m_poisson.at(i);
+            if (e.nu) item["nu"] = *e.nu;
             else item.remove("nu");
             elements[i] = item;
         }

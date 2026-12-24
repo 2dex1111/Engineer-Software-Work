@@ -223,6 +223,15 @@ namespace TAS
                     QStringLiteral("杆件 %1 的弹性模量 E 和截面面积 A 必须均为有限正数。").arg(element.id),
                     QStringLiteral("请由材料与截面模块为每根杆件设置 E>0、A>0。"));
             }
+            if (element.nu && (!isFinite(*element.nu) || *element.nu <= -1.0 || *element.nu >= 0.5))
+            {
+                materialDataValid = false;
+                elementValid = false;
+                add(QStringLiteral("MATERIAL_INVALID_NU"), IssueCategory::MaterialSection,
+                    QStringLiteral("element"), element.id, QStringLiteral("nu"),
+                    QStringLiteral("杆件 %1 的泊松比 ν 必须满足 −1 < ν < 0.5。").arg(element.id),
+                    QStringLiteral("请由材料与截面模块设置有效泊松比或留空表示未设置。"));
+            }
 
             if (hasNode1 && hasNode2 && element.node1 != element.node2)
             {

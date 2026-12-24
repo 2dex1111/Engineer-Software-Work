@@ -3,6 +3,8 @@
 #include <QString>
 #include <QVector>
 
+#include <optional>
+
 namespace TAS
 {
     /**
@@ -17,8 +19,7 @@ namespace TAS
 
     /**
      * @brief 二维桁架杆件。E、A 为材料/截面参数，单位分别对应模量与面积。
-     * @note 当前 v1 数据模型按杆件存储 E/A；后续若需要材料库/截面库，
-     *       由成员3在兼容旧工程文件的前提下扩展。
+     * @note 按杆件存储 E/A；可选泊松比 nu 缺省表示未设置，显式 0 是合法值。
      */
     struct Element
     {
@@ -27,6 +28,8 @@ namespace TAS
         int node2 = 0;
         double E = 0.0;
         double A = 0.0;
+        /** 可选泊松比；旧工程缺省该字段时为 std::nullopt。 */
+        std::optional<double> nu;
     };
 
     /**

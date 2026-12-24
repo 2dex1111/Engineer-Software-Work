@@ -16,6 +16,7 @@ namespace TAS
     namespace
     {
         constexpr double Pi = 3.14159265358979323846;
+        constexpr double DefaultPoisson = 0.3;
 
         struct BcGroup
         {
@@ -167,17 +168,27 @@ namespace TAS
         const QHash<int, BoundaryCondition> boundaries =
             SolverInputValidator::mergedBoundaries(project, nullptr);
 
-        // 材料/截面/部件：按唯一 E、唯一 A、唯一 (E,A) 分组。
-        QVector<double> eValues;
+        // 材料/截面/部件：按唯一 (E,nu)、唯一 A、唯一 (E,nu,A) 分组。
+        // nu 缺省沿用 0.3（旧工程与既有标准算例保持兼容），显式 0 也是有效值。
+        QVector<QPair<double, double>> materials;
         QVector<double> aValues;
         QVector<PartGroup> parts;
         for (const Element& element : project.elements)
         {
-            int matIndex = eValues.indexOf(element.E);
+            const double nu = element.nu.value_or(DefaultPoisson);
+            int matIndex = -1;
+            for (int i = 0; i < materials.size(); ++i)
+            {
+                if (materials.at(i).first == element.E && materials.at(i).second == nu)
+                {
+                    matIndex = i;
+                    break;
+                }
+            }
             if (matIndex < 0)
             {
-                eValues.append(element.E);
-                matIndex = eValues.size() - 1;
+                materials.append(qMakePair(element.E, nu));
+                matIndex = materials.size() - 1;
             }
             int propIndex = aValues.indexOf(element.A);
             if (propIndex < 0)
@@ -269,12 +280,12 @@ namespace TAS
         for (const Node& node : project.nodes)
             output += integer(node.id) + real(node.x) + real(node.y) + real(0.0) + QLatin1Char('\n');
 
-        for (int i = 0; i < eValues.size(); ++i)
+        for (int i = 0; i < materials.size(); ++i)
         {
             output += QStringLiteral("/MAT/LAW1/%1\n").arg(i + 1);
             output += QStringLiteral("TAS material %1\n").arg(i + 1);
             output += real(density) + QLatin1Char('\n');
-            output += real(eValues.at(i)) + real(0.3) + QLatin1Char('\n');
+            output += real(materials.at(i).first) + real(materials.at(i).second) + QLatin1Char('\n');
         }
         for (int i = 0; i < aValues.size(); ++i)
         {

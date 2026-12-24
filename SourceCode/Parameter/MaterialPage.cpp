@@ -183,8 +183,8 @@ namespace TAS
 
     std::optional<double> MaterialPage::poisson(int row) const
     {
-        // 公共 Element 暂无 nu，不能把独立文档的行号映射用于可切换的主工程。
-        return m_document ? m_document->poisson(row) : std::nullopt;
+        const auto& elements = m_manager->project().elements;
+        return row >= 0 && row < elements.size() ? elements.at(row).nu : std::nullopt;
     }
 
     void MaterialPage::refresh()
@@ -206,7 +206,7 @@ namespace TAS
             if (!validPoisson(nu)) issues << "ν";
             if (!issues.isEmpty()) ++invalid;
             fillRow(m_table, row, {QString::number(e.id), QString("%1 → %2").arg(e.node1).arg(e.node2),
-                                   number(e.E), number(e.A), nu ? number(*nu) : QString(m_document ? "未设置" : "暂不支持"),
+                                   number(e.E), number(e.A), nu ? number(*nu) : QString("未设置"),
                                    issues.isEmpty() ? QString("有效") : issues.join("、") + " 无效"},
                     !issues.isEmpty());
         }
@@ -258,12 +258,7 @@ namespace TAS
         const auto area = field([&](int r) { return elements[r].A; }, "area", labels[1]);
         const auto ratio = field([&](int r) { return poisson(r); }, "poisson", "泊松比 ν");
         QCheckBox* clearPoisson = nullptr;
-        if (!m_document)
-        {
-            ratio.input->setEnabled(false);
-            ratio.input->setPlaceholderText("当前主工程暂不保存泊松比");
-        }
-        else if (ratio.mixed)
+        if (ratio.mixed)
         {
             clearPoisson = new QCheckBox("清除所选杆件的泊松比", &dialog);
             clearPoisson->setObjectName("clearPoisson");
@@ -274,9 +269,8 @@ namespace TAS
         {
             ratio.input->setPlaceholderText("留空表示未设置");
         }
-        dialog.form->addRow(new QLabel(m_document
-            ? "E、A 须大于 0，可用科学计数法。\n−1 < ν < 0.5，理想桁架轴向刚度不使用 ν。"
-            : "E、A 须大于 0，可用科学计数法。\n理想桁架轴向刚度不使用 ν。"));
+        dialog.form->addRow(new QLabel(
+            "E、A 须大于 0，可用科学计数法。\n−1 < ν < 0.5，理想桁架轴向刚度不使用 ν。"));
 
         struct Change { Element element; std::optional<double> nu; };
         QVector<Change> changes;
@@ -297,17 +291,14 @@ namespace TAS
                 if (!read(modulus, e.E, labels[0]) || !read(area, e.A, labels[1])) return false;
 
                 auto nu = poisson(index.row());
-                if (m_document)
-                {
-                    const auto text = ratio.input->text().trimmed();
-                    bool ok = true;
-                    if ((clearPoisson && clearPoisson->isChecked()) || (!ratio.mixed && text.isEmpty()))
-                        nu.reset();
-                    else if (!text.isEmpty())
-                        nu = text.toDouble(&ok);
-                    if (!ok || !validPoisson(nu))
-                        return dialog.invalid(ratio.input, QString("杆件 %1 的泊松比必须满足 −1 < ν < 0.5。").arg(e.id));
-                }
+                const auto text = ratio.input->text().trimmed();
+                bool ok = true;
+                if ((clearPoisson && clearPoisson->isChecked()) || (!ratio.mixed && text.isEmpty()))
+                    nu.reset();
+                else if (!text.isEmpty())
+                    nu = text.toDouble(&ok);
+                if (!ok || !validPoisson(nu))
+                    return dialog.invalid(ratio.input, QString("杆件 %1 的泊松比必须满足 −1 < ν < 0.5。").arg(e.id));
                 changes.append(Change{e, nu});
             }
             return true;
@@ -323,7 +314,7 @@ namespace TAS
             if (e.E == next.E && e.A == next.A && poisson(rows[i].row()) == changes[i].nu) continue;
             e.E = next.E;
             e.A = next.A;
-            if (m_document) m_document->setPoisson(rows[i].row(), changes[i].nu);
+            e.nu = changes[i].nu;
             changed = true;
         }
         if (changed) invalidateResults();

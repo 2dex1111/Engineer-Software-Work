@@ -156,6 +156,8 @@ namespace TAS
             object.insert(QStringLiteral("node2"), element.node2);
             object.insert(QStringLiteral("E"), element.E);
             object.insert(QStringLiteral("A"), element.A);
+            if (element.nu)
+                object.insert(QStringLiteral("nu"), *element.nu);
             elementArray.append(object);
         }
         root.insert(QStringLiteral("elements"), elementArray);
@@ -282,11 +284,22 @@ namespace TAS
             return false;
 
         const auto parseElement = [](const QJsonObject& object, const QString& prefix, Element& element, QString* err) {
-            return readInt(object.value(QStringLiteral("id")), prefix + QStringLiteral("id"), element.id, err) &&
-                   readInt(object.value(QStringLiteral("node1")), prefix + QStringLiteral("node1"), element.node1, err) &&
-                   readInt(object.value(QStringLiteral("node2")), prefix + QStringLiteral("node2"), element.node2, err) &&
-                   readDouble(object.value(QStringLiteral("E")), prefix + QStringLiteral("E"), element.E, err) &&
-                   readDouble(object.value(QStringLiteral("A")), prefix + QStringLiteral("A"), element.A, err);
+            const bool base = readInt(object.value(QStringLiteral("id")), prefix + QStringLiteral("id"), element.id, err) &&
+                              readInt(object.value(QStringLiteral("node1")), prefix + QStringLiteral("node1"), element.node1, err) &&
+                              readInt(object.value(QStringLiteral("node2")), prefix + QStringLiteral("node2"), element.node2, err) &&
+                              readDouble(object.value(QStringLiteral("E")), prefix + QStringLiteral("E"), element.E, err) &&
+                              readDouble(object.value(QStringLiteral("A")), prefix + QStringLiteral("A"), element.A, err);
+            if (!base)
+                return false;
+            element.nu.reset();
+            const QString nuKey = QStringLiteral("nu");
+            if (!object.contains(nuKey))
+                return true;
+            double nu = 0.0;
+            if (!readDouble(object.value(nuKey), prefix + nuKey, nu, err))
+                return false;
+            element.nu = nu;
+            return true;
         };
         if (!readObjectArray(root, "elements", loaded.elements, parseElement, error))
             return false;

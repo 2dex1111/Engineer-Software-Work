@@ -86,6 +86,7 @@ private slots:
         edit("editMaterial", [](QDialog* dialog) {
             dialog->findChild<QLineEdit*>("modulus")->setText("2.1e11");
             dialog->findChild<QLineEdit*>("area")->setText("0.0012");
+            dialog->findChild<QLineEdit*>("poisson")->setText("0.29");
             confirm(dialog);
         });
         QCOMPARE(changes.count(), 1);
@@ -95,6 +96,8 @@ private slots:
         {
             QCOMPARE(e.E, 2.1e11);
             QCOMPARE(e.A, 0.0012);
+            QVERIFY(e.nu.has_value());
+            QCOMPARE(*e.nu, 0.29);
         }
         page->findChild<QTabWidget*>("parameterTabs")->setCurrentIndex(1);
         nodes->selectRow(2);
@@ -111,10 +114,14 @@ private slots:
         QVERIFY(!manager->isModified());
         QVERIFY(window->openProjectFile(sample));
         QCOMPARE(project.nodes.at(2).y, 3.);
+        QVERIFY(!project.elements.at(0).nu.has_value());
         QVERIFY(window->openProjectFile(file));
         QCOMPARE(elements->item(1, 3)->text(), QString("0.0012"));
         QCOMPARE(nodes->item(2, 2)->text(), QString("3.2"));
         QCOMPARE(project.elements.at(2).E, 2.1e11);
+        QVERIFY(project.elements.at(0).nu.has_value());
+        QCOMPARE(*project.elements.at(0).nu, 0.29);
+        QCOMPARE(elements->item(0, 4)->text(), QString("0.29"));
         QCOMPARE(project.loads.at(0).fy, -10000.);
         QCOMPARE(project.boundaryConditions.size(), 2);
         QCOMPARE(project.inactiveLoadCases.size(), 1);
@@ -128,6 +135,7 @@ private slots:
         edit("editMaterial", [](QDialog* dialog) {
             dialog->findChild<QLineEdit*>("modulus")->setText("1.95e11");
             dialog->findChild<QLineEdit*>("area")->setText("0.0025");
+            dialog->findChild<QLineEdit*>("poisson")->setText("0.28");
             confirm(dialog);
         });
         QString deck, error;
@@ -137,6 +145,7 @@ private slots:
         const int section = lines.indexOf("/PROP/TYPE2/1");
         QVERIFY(material >= 0 && section >= 0);
         QCOMPARE(lines.value(material + 3).left(20).toDouble(), 1.95e11);
+        QVERIFY(qAbs(lines.value(material + 3).mid(20, 20).toDouble() - 0.28) < 1e-12);
         QCOMPARE(lines.value(section + 2).left(20).toDouble(), 0.0025);
     }
 #endif
@@ -146,32 +155,52 @@ private slots:
         auto& project = manager->mutableProject();
         project.unitSystem = "mm-N-MPa";
         project.elements = {{7, 2, 1, 205000, 72}};
+        project.elements[0].nu = 0.27;
         project.nodes = {{1, 0, 0}, {2, 120, 0}};
         manager->markModified();
         QCOMPARE(elements->rowCount(), 1);
         QCOMPARE(nodes->rowCount(), 2);
         QCOMPARE(elements->item(0, 0)->text(), QString("7"));
         QCOMPARE(elements->item(0, 3)->text(), QString("72"));
+        QCOMPARE(elements->item(0, 4)->text(), QString("0.27"));
         QVERIFY(elements->horizontalHeaderItem(2)->text().contains("MPa"));
         QCOMPARE(nodes->horizontalHeaderItem(1)->text(), QString("X (mm)"));
         QCOMPARE(nodes->item(1, 1)->text(), QString("120"));
     }
 
-    void unsupportedPoissonAndNoChange()
+    void poissonEditsSharedProject()
     {
-        const auto before = manager->project().toJson();
         QSignalSpy changes(manager, &TAS::ProjectManager::projectChanged);
         elements->selectRow(0);
         edit("editMaterial", [](QDialog* dialog) {
             auto* ratio = dialog->findChild<QLineEdit*>("poisson");
-            QVERIFY(ratio && !ratio->isEnabled());
-            QVERIFY(ratio->placeholderText().contains("暂不保存"));
+            QVERIFY(ratio && ratio->isEnabled());
+            QVERIFY(ratio->placeholderText().contains("未设置"));
+            ratio->setText("0.5");
+            confirm(dialog);
+            QVERIFY(dialog->isVisible());
+            QVERIFY(dialog->findChild<QLabel*>("parameterError")->text().contains("泊松比"));
+            ratio->setText("0.3");
             confirm(dialog);
             QVERIFY(!dialog->isVisible());
         });
-        QCOMPARE(changes.count(), 0);
-        QVERIFY(!manager->isModified());
-        QCOMPARE(manager->project().toJson(), before);
+        QCOMPARE(changes.count(), 1);
+        QVERIFY(manager->isModified());
+        QVERIFY(manager->project().elements.at(0).nu.has_value());
+        QCOMPARE(*manager->project().elements.at(0).nu, 0.3);
+        QCOMPARE(elements->item(0, 4)->text(), QString("0.3"));
+
+        elements->selectRow(0);
+        edit("editMaterial", [](QDialog* dialog) {
+            auto* ratio = dialog->findChild<QLineEdit*>("poisson");
+            QVERIFY(ratio && ratio->isEnabled());
+            QCOMPARE(ratio->text(), QString("0.3"));
+            ratio->clear();
+            confirm(dialog);
+        });
+        QVERIFY(!manager->project().elements.at(0).nu.has_value());
+        QCOMPARE(elements->item(0, 4)->text(), QString("未设置"));
+        QVERIFY(!manager->project().toJson()["elements"].toArray()[0].toObject().contains("nu"));
     }
 
     void invalidBatchPreservesResults()
