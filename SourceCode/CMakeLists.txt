@@ -1,4 +1,5 @@
 add_subdirectory(Common)
+add_subdirectory(Quality)
 add_subdirectory(Model)
 add_subdirectory(Load)
 add_subdirectory(MainWindow)
